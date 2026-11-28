@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { consumeUiMessageStream } from './chat.ts';
+import { consumeUiMessageStream } from './chat-stream.ts';
 
 test('keeps the tool name from tool-input-start through tool-output-available', async () => {
   const events = [
