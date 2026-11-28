@@ -11,22 +11,22 @@ export const metadata: Metadata = {
 };
 
 /**
- * Compra online de un pack del gym (`?pack=`). Solo en hosts de gym.
+ * Compra online de un pack (`?pack=`) o carrito de productos (`?cart=1`).
  */
 export default async function ComprarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ pack?: string }>;
+  searchParams: Promise<{ pack?: string; cart?: string }>;
 }) {
   const site = await resolveGymSite();
   if (!site) {
     notFound();
   }
   const { slug, catalog } = site;
-  const { pack: packId } = await searchParams;
+  const { pack: packId, cart } = await searchParams;
   const pack = catalog.packs.find((p) => p.id === packId);
 
-  if (!pack || !catalog.onlineCheckout) {
+  if ((!pack && cart !== '1') || !catalog.onlineCheckout) {
     return (
       <div className="login-page">
         <div className="login-theme-slot">
@@ -36,8 +36,8 @@ export default async function ComprarPage({
           <p className="brand">{catalog.tenant.name}</p>
           <h1>No disponible</h1>
           <p className="muted">
-            {pack
-              ? 'Este gym todavía no vende online. Contratalo en el mostrador.'
+            {!catalog.onlineCheckout
+              ? 'Este gym todavía no vende online. Consultá en el mostrador.'
               : 'Ese plan no está a la venta.'}
           </p>
           <Link className="btn" href="/#planes">
@@ -49,6 +49,11 @@ export default async function ComprarPage({
   }
 
   return (
-    <GymCheckoutClient slug={slug} gymName={catalog.tenant.name} pack={pack} />
+    <GymCheckoutClient
+      slug={slug}
+      gymName={catalog.tenant.name}
+      pack={pack}
+      cartCheckout={cart === '1'}
+    />
   );
 }

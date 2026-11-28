@@ -918,8 +918,8 @@ model MemberSignup {
   id             String             @id @default(uuid()) @db.Uuid
   tenantId       String             @map("tenant_id") @db.Uuid
   identityId     String             @map("identity_id") @db.Uuid
-  packId         String             @map("pack_id") @db.Uuid
-  /// Precio del pack al iniciar el checkout (lo que se cobra en MP).
+  packId         String?            @map("pack_id") @db.Uuid
+  /// Precio total guardado al iniciar el checkout (lo que se cobra en MP).
   amount         Int
   name           String
   document       String
@@ -935,7 +935,7 @@ model MemberSignup {
 
   tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   identity    Identity     @relation(fields: [identityId], references: [id], onDelete: Cascade)
-  pack        Pack         @relation(fields: [packId], references: [id], onDelete: Cascade)
+  pack        Pack?        @relation(fields: [packId], references: [id], onDelete: SetNull)
   member      Member?      @relation(fields: [memberId], references: [id], onDelete: SetNull)
   transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
 

@@ -98,7 +98,13 @@ export function GymLandingPage({
           )}
         </section>
       ) : null}
-      {hasProducts ? <PublicProductCatalog result={products} /> : null}
+      {hasProducts ? (
+        <PublicProductCatalog
+          result={products}
+          slug={tenant.slug}
+          onlineCheckout={onlineCheckout}
+        />
+      ) : null}
     </GymSiteShell>
   );
 }

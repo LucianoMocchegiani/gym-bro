@@ -1,9 +1,13 @@
 'use client';
 
+import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ListPagination } from '@/components/AdminList';
 import type { ListResult } from '@/lib/api/list';
 import type { PublicProduct } from '@/lib/api/public-tenant-catalog';
+import { useMemberSession } from '@/lib/auth/useMemberSession';
+import { useMemberCart, productCartLine } from '@/lib/member-cart';
 import styles from './PublicProductCatalog.module.css';
 
 const price = new Intl.NumberFormat('es-AR', {
@@ -14,10 +18,17 @@ const price = new Intl.NumberFormat('es-AR', {
 
 export function PublicProductCatalog({
   result,
+  slug,
+  onlineCheckout,
 }: {
   result: ListResult<PublicProduct> | null;
+  slug: string;
+  onlineCheckout: boolean;
 }) {
   const router = useRouter();
+  const { session } = useMemberSession(slug);
+  const cart = useMemberCart(session ? `${session.tenantId}:${session.memberId}` : `public:${slug}`);
+  const [added, setAdded] = useState<string | null>(null);
   return (
     <section id="productos" className={styles.section}>
       <h2>Productos</h2>
@@ -48,10 +59,30 @@ export function PublicProductCatalog({
                   <h3>{product.name}</h3>
                   {product.description ? <p>{product.description}</p> : null}
                   <strong>{price.format(product.price)}</strong>
+                  {onlineCheckout ? (
+                    <button
+                      type="button"
+                      className="mkt-btn-primary"
+                      onClick={() => {
+                        cart.add(productCartLine(product));
+                        setAdded(product.id);
+                      }}
+                    >
+                      Agregar al carrito
+                    </button>
+                  ) : null}
                 </div>
               </article>
             ))}
           </div>
+          {onlineCheckout && cart.count ? (
+            <p className={styles.cartLink}>
+              {added ? 'Producto agregado. ' : ''}
+              <Link className="mkt-btn-primary" href="/comprar?cart=1">
+                Ver carrito ({cart.count})
+              </Link>
+            </p>
+          ) : null}
           <ListPagination
             page={result.page}
             hasMore={result.hasMore}
