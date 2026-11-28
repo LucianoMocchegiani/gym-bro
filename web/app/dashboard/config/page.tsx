@@ -7,6 +7,8 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { RequireStaff } from '@/components/RequireStaff';
 import { SkeletonForm } from '@/components/Skeleton';
 import { ApiClientError } from '@/lib/api/client';
+import { useAuth } from '@/lib/auth/AuthProvider';
+import { usePlatformModules } from '@/lib/use-platform-modules';
 import {
   disconnectMercadoPagoAccount,
   getMercadoPagoAccount,
@@ -63,7 +65,7 @@ function consumeMpReturnParam(): { ok: string | null; error: string | null } {
 }
 
 /**
- * Config operativa del gym + cuenta Mercado Pago.
+ * Configuración de operación, pagos y cuenta Mercado Pago del tenant.
  */
 export default function ConfigPage() {
   return (
@@ -74,6 +76,9 @@ export default function ConfigPage() {
 }
 
 function ConfigInner() {
+  const { session } = useAuth();
+  const platformModules = usePlatformModules(session?.tenantId);
+  const hasClubModule = platformModules?.includes('club') === true;
   const [settings, setSettings] = useState<TenantSettingsDetail | null>(null);
   const [accessProvider, setAccessProvider] =
     useState<AccessProvider>('KUATIA');
@@ -94,12 +99,28 @@ function ConfigInner() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [settingsOk, setSettingsOk] = useState(false);
+  const [paymentsError, setPaymentsError] = useState<string | null>(null);
+  const [paymentsOk, setPaymentsOk] = useState(false);
   const [mpError, setMpError] = useState<string | null>(null);
   const [mpOk, setMpOk] = useState<string | null>(null);
   const [settingsBusy, setSettingsBusy] = useState(false);
+  const [paymentsBusy, setPaymentsBusy] = useState(false);
   const [mpBusy, setMpBusy] = useState(false);
   const [confirmSettings, setConfirmSettings] = useState(false);
   const [confirmMpDisconnect, setConfirmMpDisconnect] = useState(false);
+
+  function applySettings(s: TenantSettingsDetail) {
+    setSettings(s);
+    setAccessProvider(s.accessProvider);
+    setCancellationHours(String(s.reservationCancellationHours));
+    setWaitlistMode(s.waitlistMode);
+    setAllowLate(s.allowLateSessionEntry);
+    setDebtDays(String(s.debtToleranceDays));
+    setMultiEntry(s.multiEntryEnabled);
+    setMultiMax(String(s.multiEntryMaxPerDay));
+    setCashDiscount(String(s.cashDiscountPercent ?? 0));
+    setTransferDiscount(String(s.transferDiscountPercent ?? 0));
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -143,19 +164,6 @@ function ConfigInner() {
     };
   }, []);
 
-  function applySettings(s: TenantSettingsDetail) {
-    setSettings(s);
-    setAccessProvider(s.accessProvider);
-    setCancellationHours(String(s.reservationCancellationHours));
-    setWaitlistMode(s.waitlistMode);
-    setAllowLate(s.allowLateSessionEntry);
-    setDebtDays(String(s.debtToleranceDays));
-    setMultiEntry(s.multiEntryEnabled);
-    setMultiMax(String(s.multiEntryMaxPerDay));
-    setCashDiscount(String(s.cashDiscountPercent ?? 0));
-    setTransferDiscount(String(s.transferDiscountPercent ?? 0));
-  }
-
   async function onSaveSettings(e: FormEvent) {
     e.preventDefault();
     if (!settings) {
@@ -168,9 +176,7 @@ function ConfigInner() {
       allowLate !== settings.allowLateSessionEntry ||
       debtDays !== String(settings.debtToleranceDays) ||
       multiEntry !== settings.multiEntryEnabled ||
-      multiMax !== String(settings.multiEntryMaxPerDay) ||
-      cashDiscount !== String(settings.cashDiscountPercent ?? 0) ||
-      transferDiscount !== String(settings.transferDiscountPercent ?? 0);
+      multiMax !== String(settings.multiEntryMaxPerDay);
     if (!dirty) {
       // Sin cambios: no pegarle a la API.
       return;
@@ -191,10 +197,15 @@ function ConfigInner() {
         debtToleranceDays: Number(debtDays),
         multiEntryEnabled: multiEntry,
         multiEntryMaxPerDay: Number(multiMax),
-        cashDiscountPercent: Number(cashDiscount),
-        transferDiscountPercent: Number(transferDiscount),
       });
-      applySettings(updated);
+      setSettings(updated);
+      setAccessProvider(updated.accessProvider);
+      setCancellationHours(String(updated.reservationCancellationHours));
+      setWaitlistMode(updated.waitlistMode);
+      setAllowLate(updated.allowLateSessionEntry);
+      setDebtDays(String(updated.debtToleranceDays));
+      setMultiEntry(updated.multiEntryEnabled);
+      setMultiMax(String(updated.multiEntryMaxPerDay));
       setSettingsOk(true);
     } catch (err) {
       setSettingsError(
@@ -204,6 +215,38 @@ function ConfigInner() {
       );
     } finally {
       setSettingsBusy(false);
+    }
+  }
+
+  async function onSavePayments(e: FormEvent) {
+    e.preventDefault();
+    if (!settings) return;
+    if (
+      cashDiscount === String(settings.cashDiscountPercent ?? 0) &&
+      transferDiscount === String(settings.transferDiscountPercent ?? 0)
+    ) {
+      return;
+    }
+    setPaymentsBusy(true);
+    setPaymentsError(null);
+    setPaymentsOk(false);
+    try {
+      const updated = await updateTenantSettings({
+        cashDiscountPercent: Number(cashDiscount),
+        transferDiscountPercent: Number(transferDiscount),
+      });
+      setSettings(updated);
+      setCashDiscount(String(updated.cashDiscountPercent ?? 0));
+      setTransferDiscount(String(updated.transferDiscountPercent ?? 0));
+      setPaymentsOk(true);
+    } catch (err) {
+      setPaymentsError(
+        err instanceof ApiClientError
+          ? err.message
+          : 'No se pudieron guardar los descuentos de pago',
+      );
+    } finally {
+      setPaymentsBusy(false);
     }
   }
 
@@ -303,8 +346,8 @@ function ConfigInner() {
 
       {settings || mp !== null ? (
         <AdminGrid>
-          {settings ? (
-            <Panel title="Operación" className="form-panel">
+          {settings && hasClubModule ? (
+            <Panel title="Operación del club" className="form-panel">
               <form
                 className="admin-form"
                 onSubmit={(e) => void onSaveSettings(e)}
@@ -391,6 +434,28 @@ function ConfigInner() {
                   </label>
                 ) : null}
 
+                {settingsError ? (
+                  <p className="error">{settingsError}</p>
+                ) : null}
+                {settingsOk ? <p className="ok-msg">Guardado.</p> : null}
+
+                <button
+                  type="submit"
+                  className="primary"
+                  disabled={settingsBusy}
+                >
+                  {settingsBusy ? 'Guardando…' : 'Guardar operación'}
+                </button>
+              </form>
+            </Panel>
+          ) : null}
+
+          {settings ? (
+            <Panel title="Pagos y descuentos" className="form-panel">
+              <form
+                className="admin-form"
+                onSubmit={(e) => void onSavePayments(e)}
+              >
                 <label>
                   Descuento en Caja por pago en efectivo (%)
                   <input
@@ -417,22 +482,18 @@ function ConfigInner() {
                 </label>
                 <p className="muted small">
                   Caja lo precarga según el medio y se puede cambiar en cada
-                  venta. Por defecto 7,6 %: lo que cobra Mercado Pago con la
-                  plata al instante (6,29 % + IVA), que efectivo y
-                  transferencia no pagan. 0 = sin descuento.
+                  venta. 0 = sin descuento.
                 </p>
-
-                {settingsError ? (
-                  <p className="error">{settingsError}</p>
+                {paymentsError ? (
+                  <p className="error">{paymentsError}</p>
                 ) : null}
-                {settingsOk ? <p className="ok-msg">Guardado.</p> : null}
-
+                {paymentsOk ? <p className="ok-msg">Guardado.</p> : null}
                 <button
                   type="submit"
                   className="primary"
-                  disabled={settingsBusy}
+                  disabled={paymentsBusy}
                 >
-                  {settingsBusy ? 'Guardando…' : 'Guardar operación'}
+                  {paymentsBusy ? 'Guardando…' : 'Guardar pagos'}
                 </button>
               </form>
             </Panel>
