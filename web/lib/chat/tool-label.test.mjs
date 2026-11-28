@@ -9,7 +9,7 @@ test('report tools have distinct user-facing labels', () => {
     'Consultó reportes de un afiliado',
   );
   assert.equal(
-    toolLineLabel('gymbro__get_member_reports_summary', true),
-    'Consultando reporte del afiliado…',
+    toolLineLabel('faciliter_mcp__get_reports_summary', true),
+    'Consultando reportes generales…',
   );
 });
