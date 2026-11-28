@@ -135,6 +135,7 @@ export async function consumeUiMessageStream(
 ): Promise<void> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
+  const toolNames = new Map<string, string>();
   let buffer = '';
 
   while (true) {
@@ -143,12 +144,16 @@ export async function consumeUiMessageStream(
     buffer += decoder.decode(value, { stream: true });
     const parts = buffer.split('\n\n');
     buffer = parts.pop() ?? '';
-    for (const part of parts) dispatchSseBlock(part, handlers);
+    for (const part of parts) dispatchSseBlock(part, handlers, toolNames);
   }
-  if (buffer.trim()) dispatchSseBlock(buffer, handlers);
+  if (buffer.trim()) dispatchSseBlock(buffer, handlers, toolNames);
 }
 
-function dispatchSseBlock(block: string, handlers: ChatStreamHandlers): void {
+function dispatchSseBlock(
+  block: string,
+  handlers: ChatStreamHandlers,
+  toolNames: Map<string, string>,
+): void {
   for (const line of block.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed.startsWith('data:')) continue;
@@ -160,11 +165,15 @@ function dispatchSseBlock(block: string, handlers: ChatStreamHandlers): void {
     } catch {
       continue;
     }
-    applyStreamEvent(event, handlers);
+    applyStreamEvent(event, handlers, toolNames);
   }
 }
 
-function applyStreamEvent(event: unknown, handlers: ChatStreamHandlers): void {
+function applyStreamEvent(
+  event: unknown,
+  handlers: ChatStreamHandlers,
+  toolNames: Map<string, string>,
+): void {
   if (typeof event !== 'object' || event === null) return;
   const rec = event as {
     type?: unknown;
@@ -179,13 +188,19 @@ function applyStreamEvent(event: unknown, handlers: ChatStreamHandlers): void {
   if (type === 'tool-input-start') {
     const id = typeof rec.toolCallId === 'string' ? rec.toolCallId : '';
     const name = typeof rec.toolName === 'string' ? rec.toolName : 'tool';
-    if (id) handlers.onToolStart(id, name);
+    if (id) {
+      toolNames.set(id, name);
+      handlers.onToolStart(id, name);
+    }
     return;
   }
   if (type === 'tool-output-available') {
     const id = typeof rec.toolCallId === 'string' ? rec.toolCallId : '';
-    const name = typeof rec.toolName === 'string' ? rec.toolName : 'tool';
-    if (id) handlers.onToolDone(id, name, rec.output ?? rec.result);
+    const name = typeof rec.toolName === 'string' ? rec.toolName : toolNames.get(id) ?? 'tool';
+    if (id) {
+      handlers.onToolDone(id, name, rec.output ?? rec.result);
+      toolNames.delete(id);
+    }
     return;
   }
   if (type === 'text-delta' && typeof rec.delta === 'string') {
