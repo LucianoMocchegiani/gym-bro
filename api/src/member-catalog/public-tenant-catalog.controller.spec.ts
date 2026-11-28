@@ -39,15 +39,17 @@ describe('PublicTenantCatalogController', () => {
     expect(result.hasProducts).toBe(false);
   });
 
-  it('allows an ecommerce-only tenant to load its public storefront without exposing Club packs', async () => {
+  it('allows ecommerce-only tenants to check out when Mercado Pago is connected', async () => {
+    mp.getStatus.mockResolvedValue({ connected: true });
     const result = await create(['ecommerce']).listPacks('shop');
     expect(result).toMatchObject({
       packs: [],
       hasPlans: false,
       hasProducts: true,
-      onlineCheckout: false,
+      onlineCheckout: true,
       site: null,
     });
+    expect(mp.getStatus).toHaveBeenCalledWith(tenant.id);
     expect(packs.listForMember).not.toHaveBeenCalled();
   });
 
