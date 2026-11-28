@@ -1,6 +1,3 @@
-import { consumeUiMessageStream } from './chat-stream';
-export { consumeUiMessageStream } from './chat-stream';
-export type { ChatStreamHandlers } from './chat-stream';
 import {
   AgentRuntimeError,
   archiveRuntimeConversation,
@@ -12,6 +9,11 @@ import {
   resolveRuntimeProposal,
   setRuntimeAccessTokenOverride,
 } from '@/lib/api/agent-runtime-chat';
+import { consumeUiMessageStream } from './chat-stream';
+import type { ChatStreamHandlers } from './chat-stream';
+
+export { consumeUiMessageStream };
+export type { ChatStreamHandlers };
 
 export type ChatConversation = {
   id: string;
@@ -111,7 +113,7 @@ export function isChatAbortError(error: unknown): boolean {
 export async function streamChatTurn(
   conversationId: string,
   text: string,
-  handlers: import('./chat-stream').ChatStreamHandlers,
+  handlers: ChatStreamHandlers,
   signal?: AbortSignal,
 ): Promise<'ok' | 'aborted'> {
   try {
