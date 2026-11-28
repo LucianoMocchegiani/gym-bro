@@ -13,6 +13,7 @@
     "test:site-theme": "node --experimental-strip-types --test lib/site-theme.test.mjs",
     "test:free-plan-notice": "node --experimental-strip-types --test lib/free-plan-notice.test.mjs",
     "test:agent-runtime-approvals": "node --experimental-strip-types --test lib/api/agent-runtime-approvals.test.mjs",
+    "test:chat-stream": "node --experimental-strip-types --test lib/api/chat.test.mjs",
     "test:public-chat-token": "node --experimental-strip-types --test lib/api/public-chat-token.test.mjs",
     "test:kuatia-wallet-link": "node --experimental-strip-types --test lib/kuatia-wallet.test.mjs",
     "test:docs-guide": "node --experimental-strip-types --test lib/docs/guide.test.mjs",
@@ -27,9 +28,9 @@
     "nextjs-toploader": "^3.9.17",
     "papaparse": "^5.7.0",
     "qrcode": "^1.5.4",
+    "read-excel-file": "^9.3.10",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
-    "read-excel-file": "^9.3.10",
     "react-markdown": "^10.1.0",
     "rehype-sanitize": "^6.0.0",
     "remark-gfm": "^4.0.1"
