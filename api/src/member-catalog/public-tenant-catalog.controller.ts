@@ -47,7 +47,7 @@ export class PublicTenantCatalogController {
       hasPlans
         ? this.visibility.visiblePackIds(tenant.id)
         : Promise.resolve(new Set<string>()),
-      hasPlans
+      hasPlans || hasProducts
         ? this.mp.getStatus(tenant.id)
         : Promise.resolve({ connected: false }),
       hasPlans ? this.site.getPublicContent(tenant.id) : Promise.resolve(null),
