@@ -432,14 +432,40 @@ export class WebhookPaymentService {
   ): Promise<MpWebhookProcessResult | null> {
     const signup = await this.prisma.memberSignup.findFirst({
       where: { id: refId, tenantId },
-      select: { id: true },
+      select: { id: true, transactionId: true, status: true },
     });
     if (!signup) {
       return null;
     }
+    if (
+      signup.transactionId &&
+      (remoteStatus === 'rejected' || remoteStatus === 'cancelled')
+    ) {
+      await this.memberSignups.failPending(tenantId, signup.id);
+      const current = await this.prisma.memberSignup.findFirst({
+        where: { id: signup.id, tenantId },
+        select: { status: true },
+      });
+      if (current?.status === 'COMPLETED') {
+        return {
+          handled: true,
+          transactionItemId: null,
+          transactionId: signup.transactionId,
+          status: 'ignored_late_rejection',
+          contractId: null,
+          reservationId: null,
+        };
+      }
+      return this.applyRemoteStatusCart(
+        tenantId,
+        signup.transactionId,
+        mpPaymentId,
+        remoteStatus,
+      );
+    }
     const transactionId =
       remoteStatus === 'approved'
-        ? await this.memberSignups.fulfillPaid(tenantId, signup.id)
+        ? await this.memberSignups.fulfillPaid(tenantId, signup.id, mpPaymentId)
         : null;
     if (!transactionId) {
       return {

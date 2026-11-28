@@ -74,7 +74,8 @@ export type MemberSessionSlot = {
  */
 export function startMemberSignup(input: {
   tenantSlug: string;
-  packId: string;
+  packId?: string;
+  items?: { id: string; quantity: number }[];
   name: string;
   document: string;
   phone?: string;

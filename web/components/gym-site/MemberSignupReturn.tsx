@@ -134,8 +134,8 @@ export function MemberSignupReturn({
         <>
           <h2 className="mkt-h2">No pudimos completar tu alta</h2>
           <p className="error">
-            Recibimos tu pago, pero tus datos coinciden con otro socio del gym.
-            Escribile al gym con el comprobante de Mercado Pago y lo resuelven.
+            Recibimos tu pago, pero no pudimos completar la compra. Escribile al
+            gym con el comprobante de Mercado Pago antes de volver a pagar.
           </p>
         </>
       ) : null}

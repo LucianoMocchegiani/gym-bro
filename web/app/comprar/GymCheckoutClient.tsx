@@ -1,9 +1,11 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ApiClientError } from '@/lib/api/client';
 import { startMemberSignup } from '@/lib/api/member-portal';
+import { CartLineList } from '@/components/CartLineList';
 import {
   storeComponentLabel,
   type StorePack,
@@ -16,11 +18,24 @@ import { SwitchAccountButton } from '@/components/GymContextPicker';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { enterGym, resolveGymProfiles } from '@/lib/auth/gym-context';
 import { useIdentityAuth } from '@/lib/auth/IdentityAuthProvider';
+import type { IdentitySession } from '@/lib/auth/identity-session';
+import type { MemberSession } from '@/lib/auth/member-session';
 import { useMemberSession } from '@/lib/auth/useMemberSession';
-import { addToMemberCart, packCartLine } from '@/lib/member-cart';
+import {
+  addToMemberCart,
+  cartLineKey,
+  moveMemberCart,
+  packCartLine,
+  useMemberCart,
+} from '@/lib/member-cart';
 import { mpCheckoutErrorText, redirectToMpCheckout } from '@/lib/mp-checkout';
 
-type Props = { slug: string; gymName: string; pack: StorePack };
+type Props = {
+  slug: string;
+  gymName: string;
+  pack?: StorePack;
+  cartCheckout?: boolean;
+};
 
 function errorText(err: unknown, fallback: string): string {
   return err instanceof ApiClientError ? err.message : fallback;
@@ -31,14 +46,25 @@ function errorText(err: unknown, fallback: string): string {
  * (`/portal/carrito`); quien no es socio carga sus datos y se da de alta recién
  * con el pago aprobado (`/portal?alta=`).
  */
-export function GymCheckoutClient({ slug, gymName, pack }: Props) {
+export function GymCheckoutClient({ slug, gymName, pack, cartCheckout }: Props) {
   const { session: identity, ready } = useIdentityAuth();
   const { session: member } = useMemberSession(slug);
-  const price = formatPackPrice(pack.price, pack.billingPeriod);
 
   if (!ready) {
     return <LoginPending message="Cargando…" />;
   }
+  if (cartCheckout) {
+    return (
+      <ProductCartCheckout
+        slug={slug}
+        gymName={gymName}
+        identity={identity}
+        member={member}
+      />
+    );
+  }
+  if (!pack) return null;
+  const price = formatPackPrice(pack.price, pack.billingPeriod);
   if (member) {
     return (
       <AddToCartStep
@@ -214,6 +240,131 @@ function JoinStep({
             autoComplete="tel"
             maxLength={40}
           />
+        </label>
+        <button type="submit" className="btn primary" disabled={submitting}>
+          {submitting ? 'Abriendo Mercado Pago…' : 'Pagar con Mercado Pago'}
+        </button>
+      </form>
+      <SwitchAccountButton />
+    </CheckoutCard>
+  );
+}
+
+function ProductCartCheckout({
+  slug,
+  gymName,
+  identity,
+  member,
+}: {
+  slug: string;
+  gymName: string;
+  identity: IdentitySession | null;
+  member: MemberSession | null;
+}) {
+  const router = useRouter();
+  const publicOwner = `public:${slug}`;
+  const owner = member ? `${member.tenantId}:${member.memberId}` : publicOwner;
+  const cart = useMemberCart(owner);
+  const [name, setName] = useState(identity?.name ?? '');
+  const [document, setDocument] = useState('');
+  const [phone, setPhone] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (member) router.replace('/portal/carrito');
+  }, [member, router]);
+
+  useEffect(() => {
+    if (!identity || member) return;
+    let cancelled = false;
+    void resolveGymProfiles(slug).then(async (profiles) => {
+      if (cancelled || !profiles.member || !profiles.tenantId || !profiles.memberId) return;
+      moveMemberCart(publicOwner, `${profiles.tenantId}:${profiles.memberId}`);
+      await enterGym({ slug, tenantId: profiles.tenantId, profile: 'MEMBER' });
+      router.replace('/portal/carrito');
+    }).catch((err: unknown) => {
+      if (!cancelled) setError(errorText(err, 'No se pudo revisar tu cuenta'));
+    });
+    return () => { cancelled = true; };
+  }, [identity, member, publicOwner, router, slug]);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const profiles = await resolveGymProfiles(slug);
+      if (profiles.member && profiles.tenantId && profiles.memberId) {
+        moveMemberCart(publicOwner, `${profiles.tenantId}:${profiles.memberId}`);
+        await enterGym({ slug, tenantId: profiles.tenantId, profile: 'MEMBER' });
+        router.replace('/portal/carrito');
+        return;
+      }
+      const checkout = await startMemberSignup({
+        tenantSlug: slug,
+        items: cart.lines.map((line) => ({ id: line.id, quantity: line.quantity ?? 1 })),
+        name: name.trim(),
+        document: document.trim(),
+        phone: phone.trim() || undefined,
+      });
+      cart.clear();
+      redirectToMpCheckout(checkout);
+    } catch (err) {
+      setError(mpCheckoutErrorText(err));
+      setSubmitting(false);
+    }
+  }
+
+  if (member) {
+    return <LoginPending message="Abriendo tu carrito…" />;
+  }
+  if (cart.count === 0) {
+    return (
+      <CheckoutCard gymName={gymName} title="Tu carrito">
+        <p className="muted">No hay productos en el carrito.</p>
+        <Link className="btn" href="/#productos">Volver a productos</Link>
+      </CheckoutCard>
+    );
+  }
+  if (!identity) {
+    return (
+      <IdentityLoginCard
+        nextPath="/comprar?cart=1"
+        brand={gymName}
+        title="Continuá tu compra"
+        subtitle="Entrá o creá tu cuenta Faciliter para pagar los productos."
+      />
+    );
+  }
+
+  const total = cart.total;
+  return (
+    <CheckoutCard gymName={gymName} title="Finalizar compra">
+      <CartLineList
+        items={cart.lines.map((line) => ({ ...line, key: cartLineKey(line) }))}
+        total={total}
+        onRemove={(key) => {
+          const line = cart.lines.find((item) => cartLineKey(item) === key);
+          if (line) cart.remove(line.kind, line.id);
+        }}
+      />
+      <form onSubmit={(e) => void onSubmit(e)}>
+        <p className="muted">
+          Te damos de alta como cliente de {gymName} cuando se apruebe el pago.
+        </p>
+        {error ? <p className="error" role="alert">{error}</p> : null}
+        <label>
+          Nombre y apellido
+          <input type="text" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" minLength={2} required />
+        </label>
+        <label>
+          DNI
+          <input type="text" inputMode="numeric" value={document} onChange={(e) => setDocument(e.target.value)} minLength={6} maxLength={40} required />
+        </label>
+        <label>
+          Teléfono (opcional)
+          <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" maxLength={40} />
         </label>
         <button type="submit" className="btn primary" disabled={submitting}>
           {submitting ? 'Abriendo Mercado Pago…' : 'Pagar con Mercado Pago'}

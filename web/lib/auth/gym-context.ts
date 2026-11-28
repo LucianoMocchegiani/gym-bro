@@ -21,6 +21,7 @@ export type GymProfile = 'STAFF' | 'MEMBER';
 export type GymProfiles = {
   tenantId: string | null;
   tenantName: string | null;
+  memberId: string | null;
   staff: boolean;
   member: boolean;
 };
@@ -34,6 +35,7 @@ export async function resolveGymProfiles(slug: string): Promise<GymProfiles> {
   return {
     tenantId: rows[0]?.tenantId ?? null,
     tenantName: rows[0]?.tenantName ?? null,
+    memberId: rows.find((row) => row.profile === 'MEMBER')?.memberId ?? null,
     staff: rows.some((row) => row.profile === 'STAFF'),
     member: rows.some((row) => row.profile === 'MEMBER'),
   };

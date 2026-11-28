@@ -64,7 +64,8 @@ export function MemberCartView() {
           />
           <p className="muted small">
             Pagás todo junto en Mercado Pago. Los planes y las clases se
-            activan al aprobarse el pago; el stock de productos se confirma entonces.
+            activan al aprobarse; los productos se reservan al iniciar el pago y
+            el stock se confirma o libera según el resultado.
           </p>
           <button
             type="button"

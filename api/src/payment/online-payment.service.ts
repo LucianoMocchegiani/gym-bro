@@ -282,27 +282,24 @@ export class OnlinePaymentService {
 
   async createSignupPreference(input: {
     tenantId: string;
-    packId: string;
+    items: MpCartItemDto[];
     signupId: string;
     payerEmail: string;
   }): Promise<MpSignupPreference> {
     await this.requireMpConnected(input.tenantId);
-    const item: MpCartItemDto = { kind: 'PACK', id: input.packId };
-    const [line] = await this.resolveCartLines(input.tenantId, [item]);
+    const lines = await this.resolveCartLines(input.tenantId, input.items);
     const accessToken = await this.accounts.getDecryptedAccessToken(
       input.tenantId,
     );
     try {
       const preference = await this.mp.createPreference({
         accessToken,
-        items: [
-          {
-            title: line.title ?? '',
-            description: line.description,
-            quantity: 1,
-            unit_price: line.amount,
-          },
-        ],
+        items: lines.map((line) => ({
+          title: line.title ?? '',
+          description: line.description,
+          quantity: line.quantity,
+          unit_price: line.amount,
+        })),
         externalReference: input.signupId,
         notificationUrl: this.buildNotificationUrl(input.tenantId),
         payerEmail: input.payerEmail,
@@ -312,7 +309,10 @@ export class OnlinePaymentService {
         ),
       });
       return {
-        amount: line.amount,
+        amount: lines.reduce(
+          (sum, line) => sum + line.amount * line.quantity,
+          0,
+        ),
         preferenceId: preference.preferenceId,
         checkoutUrl: preference.initPoint,
         sandboxCheckoutUrl: preference.sandboxInitPoint,

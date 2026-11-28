@@ -1,14 +1,21 @@
 import { MemberStatus } from '@prisma/client';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsEmail,
   IsEnum,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
+  Min,
   MinLength,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ListQueryDto } from '../../common/list';
 
 /**
@@ -49,17 +56,35 @@ export class CreateMemberDto {
 }
 
 /**
- * Alta self-service desde la web del gym (CU-AFI-007): datos del socio + pack
- * a pagar. El email es el de la cuenta Faciliter.
+ * Alta self-service desde la web del gym: datos del comprador + plan o productos.
+ * El email es el de la cuenta Faciliter.
  */
+export class StartMemberSignupItemDto {
+  @IsUUID()
+  id!: string;
+
+  @IsInt()
+  @Min(1)
+  quantity!: number;
+}
+
 export class StartMemberSignupDto {
   @IsString()
   @MinLength(2)
   @MaxLength(40)
   tenantSlug!: string;
 
+  @IsOptional()
   @IsUUID()
-  packId!: string;
+  packId?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => StartMemberSignupItemDto)
+  items?: StartMemberSignupItemDto[];
 
   @IsString()
   @MinLength(2)

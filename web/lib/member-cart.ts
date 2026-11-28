@@ -49,6 +49,12 @@ function linesOf(owner: string): MemberCartLine[] {
 /** Vacía el carrito (salir del gym o checkout iniciado). */
 export const clearMemberCart = store.clear;
 
+export function moveMemberCart(from: string, to: string): void {
+  if (from === to) return;
+  const lines = linesOf(from);
+  if (lines.length) store.write({ owner: to, lines });
+}
+
 /** Agrega una línea; acumula unidades del mismo producto. */
 export function addToMemberCart(owner: string, line: MemberCartLine): boolean {
   const lines = linesOf(owner);

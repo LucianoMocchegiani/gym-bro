@@ -382,8 +382,9 @@ export class MembersService {
     }
 
     const email = await this.requireIdentityEmail(identityId);
+    let member: Member;
     try {
-      const member = await this.prisma.member.create({
+      member = await this.prisma.member.create({
         data: {
           tenantId,
           identityId,
@@ -394,20 +395,35 @@ export class MembersService {
           status: MemberStatus.ACTIVE,
         },
       });
-      await this.audit.record({
-        tenantId,
-        actor: { profileType: 'IDENTITY', userId: identityId },
-        action: AUDIT_ACTIONS.memberSelfJoin,
-        entityType: 'member',
-        entityId: member.id,
-        before: null,
-        after: this.auditSnapshot(this.toDetail(member)),
-      });
-      return member.id;
     } catch (error: unknown) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        const concurrent = await this.prisma.member.findUnique({
+          where: { tenantId_identityId: { tenantId, identityId } },
+          select: { id: true, status: true },
+        });
+        if (concurrent) {
+          if (concurrent.status !== MemberStatus.ACTIVE) {
+            throw new ForbiddenException('Membership is not active');
+          }
+          return concurrent.id;
+        }
+      }
       this.rethrowUniqueConflict(error);
       throw error;
     }
+    await this.audit.record({
+      tenantId,
+      actor: { profileType: 'IDENTITY', userId: identityId },
+      action: AUDIT_ACTIONS.memberSelfJoin,
+      entityType: 'member',
+      entityId: member.id,
+      before: null,
+      after: this.auditSnapshot(this.toDetail(member)),
+    });
+    return member.id;
   }
 
   private async requireIdentityEmail(identityId: string): Promise<string> {
