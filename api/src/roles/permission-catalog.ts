@@ -45,12 +45,12 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   },
   {
     code: 'members.read',
-    description: 'Ver afiliados',
+    description: 'Ver afiliados y clientes',
     dangerous: false,
   },
   {
     code: 'members.write',
-    description: 'Alta y edición de ficha de afiliados',
+    description: 'Alta y edición de ficha de afiliados y clientes',
     dangerous: false,
   },
   {

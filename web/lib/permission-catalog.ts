@@ -19,10 +19,14 @@ export const PERMISSION_OPTIONS: readonly PermissionOption[] = [
     description: 'Editar configuración del gym',
     dangerous: false,
   },
-  { code: 'members.read', description: 'Ver afiliados', dangerous: false },
+  {
+    code: 'members.read',
+    description: 'Ver afiliados y clientes',
+    dangerous: false,
+  },
   {
     code: 'members.write',
-    description: 'Alta y edición de ficha de afiliados',
+    description: 'Alta y edición de ficha de afiliados y clientes',
     dangerous: false,
   },
   {

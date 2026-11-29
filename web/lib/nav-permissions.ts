@@ -29,6 +29,7 @@ export const ADMIN_NAV_PERMISSIONS: readonly NavPermissionRule[] = [
   },
   { href: '/dashboard/reportes', anyOf: ['reports.read'] },
   { href: '/dashboard/afiliados', anyOf: ['members.read'], module: 'club' },
+  { href: '/dashboard/clientes', anyOf: ['members.read'], module: 'ecommerce' },
   { href: '/dashboard/staff', anyOf: ['staff.read'] },
   { href: '/dashboard/roles', anyOf: ['roles.write'] },
   { href: '/dashboard/servicios', anyOf: ['catalog.write'], module: 'club' },
