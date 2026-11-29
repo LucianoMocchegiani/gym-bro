@@ -130,7 +130,7 @@ export function GymSiteShell({
           {showPlans ? <Link href="/#planes">Planes</Link> : null}
           {showProducts ? <Link href="/#productos">Productos</Link> : null}
         </nav>
-        <GymHeaderActions slug={slug} />
+        <GymHeaderActions slug={slug} showCart={showProducts} />
       </header>
       {children}
       <footer className="mkt-footer">

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { AccountAvatarLink } from '@/components/AccountAvatarLink';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { useMemberCart } from '@/lib/member-cart';
 import { useGymAccountPerson } from '@/lib/auth/useGymAccountPerson';
 
 /**
@@ -10,11 +11,20 @@ import { useGymAccountPerson } from '@/lib/auth/useGymAccountPerson';
  * topbar del panel: acceso (portal o panel), tema y avatar de la cuenta
  * (`/cuenta`). Sin sesión: tema + Entrar.
  */
-export function GymHeaderActions({ slug }: { slug: string }) {
+export function GymHeaderActions({ slug, showCart }: { slug: string; showCart: boolean }) {
   const { ready, member, staff, person } = useGymAccountPerson(slug);
+  const cart = useMemberCart(member ? `${member.tenantId}:${member.memberId}` : `public:${slug}`);
 
   return (
     <div className="mkt-header-actions">
+      {showCart ? (
+        <Link
+          href={member ? '/portal/carrito' : '/comprar?cart=1'}
+          className="mkt-header-login"
+        >
+          Carrito{cart.count ? ` (${cart.count})` : ''}
+        </Link>
+      ) : null}
       {ready && member ? (
         <Link href="/portal" className="mkt-header-login">
           Mi portal

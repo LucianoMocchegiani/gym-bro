@@ -60,16 +60,29 @@ export function ProductCatalogItems({
               {product.description ? <p>{product.description}</p> : null}
               <strong>{price.format(product.price)}</strong>
               {canPurchase(product) ? (
-                <button
-                  type="button"
-                  className="mkt-btn-primary"
-                  onClick={() => {
-                    cart.add(productCartLine(product));
-                    setAdded(product.id);
-                  }}
-                >
-                  {cart.has('PRODUCT', product.id) ? 'Agregar otra unidad' : 'Agregar al carrito'}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="mkt-btn-primary"
+                    onClick={() => {
+                      cart.add(productCartLine(product));
+                      setAdded(product.id);
+                    }}
+                  >
+                    {cart.has('PRODUCT', product.id) ? 'Agregar otra unidad' : 'Agregar al carrito'}
+                  </button>
+                  <Link
+                    className="mkt-btn-ghost"
+                    href={checkoutHref}
+                    onClick={() => {
+                      if (!cart.has('PRODUCT', product.id)) {
+                        cart.add(productCartLine(product));
+                      }
+                    }}
+                  >
+                    {cart.has('PRODUCT', product.id) ? 'Comprar ahora' : 'Comprar'}
+                  </Link>
+                </>
               ) : unavailableMessage ? (
                 <p className="muted small">{unavailableMessage}</p>
               ) : null}
@@ -118,9 +131,10 @@ export function PublicProductCatalog({
         <ProductCatalogItems
           result={result}
           cartOwner={cartOwner}
-          canPurchase={() => onlineCheckout}
+          canPurchase={(product) => onlineCheckout && product.price >= 1}
           checkoutHref="/comprar?cart=1"
           onPageChange={(page) => router.push(`/?page=${page}#productos`)}
+          unavailableMessage="La compra online no está disponible para este producto."
         />
       )}
     </section>
