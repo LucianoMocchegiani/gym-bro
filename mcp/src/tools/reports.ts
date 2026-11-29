@@ -102,7 +102,10 @@ async function getReportSummary(
 /**
  * Resumen de reportes (lectura). Nest: `reports.read`.
  */
-export function registerReportsTools(server: McpServer): void {
+export function registerReportsTools(
+  server: McpServer,
+  options: { includeMemberReports?: boolean } = {},
+): void {
   server.registerTool(
     'get_reports_summary',
     {
@@ -124,26 +127,28 @@ export function registerReportsTools(server: McpServer): void {
     async ({ period, from, to }) => getReportSummary(period, from, to),
   );
 
-  server.registerTool(
-    'get_member_reports_summary',
-    {
-      title: 'Resumen de reportes de un afiliado',
-      description:
-        'Consulta ingresos, devoluciones, descuentos y movimientos filtrados por un afiliado específico; los conteos de afiliados y contratos del resultado siguen siendo el snapshot actual de todo el tenant. memberId es obligatorio: si el usuario menciona al afiliado por nombre, primero buscálo con search_members y usá el id de una coincidencia clara. Si hay varios posibles, preguntá cuál; nunca inventes un id. Si no precisó período, omití period y from/to: se usa el mes calendario actual en horario de Buenos Aires. Si precisa un período, pasá period (today, yesterday, this_week, last_week, this_month, last_month, this_year) o from/to YYYY-MM-DD; from/to prevalecen sobre period. Para comparar meses, llamá dos veces. No cobra.',
-      inputSchema: {
-        period: z
-          .enum(REPORT_PERIODS)
-          .optional()
-          .describe(
-            'Atajo BA. last_month = mes calendario anterior completo. Se ignora si mandás from/to.',
-          ),
-        from: z.string().optional().describe('Inicio YYYY-MM-DD (BA).'),
-        to: z.string().optional().describe('Fin YYYY-MM-DD (BA).'),
-        memberId: z.string().uuid().describe('UUID real obtenido de search_members.'),
+  if (options.includeMemberReports !== false) {
+    server.registerTool(
+      'get_member_reports_summary',
+      {
+        title: 'Resumen de reportes de un afiliado',
+        description:
+          'Consulta ingresos, devoluciones, descuentos y movimientos filtrados por un afiliado específico; los conteos de afiliados y contratos del resultado siguen siendo el snapshot actual de todo el tenant. memberId es obligatorio: si el usuario menciona al afiliado por nombre, primero buscálo con search_members y usá el id de una coincidencia clara. Si hay varios posibles, preguntá cuál; nunca inventes un id. Si no precisó período, omití period y from/to: se usa el mes calendario actual en horario de Buenos Aires. Si precisa un período, pasá period (today, yesterday, this_week, last_week, this_month, last_month, this_year) o from/to YYYY-MM-DD; from/to prevalecen sobre period. Para comparar meses, llamá dos veces. No cobra.',
+        inputSchema: {
+          period: z
+            .enum(REPORT_PERIODS)
+            .optional()
+            .describe(
+              'Atajo BA. last_month = mes calendario anterior completo. Se ignora si mandás from/to.',
+            ),
+          from: z.string().optional().describe('Inicio YYYY-MM-DD (BA).'),
+          to: z.string().optional().describe('Fin YYYY-MM-DD (BA).'),
+          memberId: z.string().uuid().describe('UUID real obtenido de search_members.'),
+        },
+        annotations: { readOnlyHint: true, openWorldHint: false },
       },
-      annotations: { readOnlyHint: true, openWorldHint: false },
-    },
-    async ({ period, from, to, memberId }) =>
-      getReportSummary(period, from, to, memberId),
-  );
+      async ({ period, from, to, memberId }) =>
+        getReportSummary(period, from, to, memberId),
+    );
+  }
 }
