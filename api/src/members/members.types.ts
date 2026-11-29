@@ -17,6 +17,21 @@ export type MemberDetail = {
   updatedAt: Date;
 };
 
+export type CustomerSummary = Pick<
+  MemberDetail,
+  'id' | 'email' | 'name' | 'phone' | 'createdAt'
+>;
+
+export type CustomerProductPurchase = {
+  id: string;
+  productName: string;
+  quantity: number;
+  amount: number;
+  status: string;
+  method: string;
+  createdAt: Date;
+};
+
 /**
  * Alta web iniciada: link de Mercado Pago. El socio nace al aprobarse el pago.
  */

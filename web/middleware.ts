@@ -13,6 +13,7 @@ const LEGACY_PANEL_SEGMENTS = new Set([
   'auditoria',
   'avisos',
   'caja',
+  'clientes',
   'config',
   'devoluciones',
   'gastos',

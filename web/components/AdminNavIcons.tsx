@@ -278,6 +278,7 @@ const NAV_ICONS: Record<string, () => ReactNode> = {
   '/dashboard/devoluciones': NavIconRefund,
   '/dashboard/reportes': NavIconChart,
   '/dashboard/afiliados': NavIconPeople,
+  '/dashboard/clientes': NavIconPeople,
   '/dashboard/tenants': NavIconPeople,
   '/dashboard/staff': NavIconStaff,
   '/dashboard/roles': NavIconRoles,

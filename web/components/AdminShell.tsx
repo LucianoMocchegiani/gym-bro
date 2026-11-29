@@ -57,6 +57,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Personas',
     items: [
       { href: '/dashboard/afiliados', label: 'Afiliados' },
+      { href: '/dashboard/clientes', label: 'Clientes' },
       { href: '/dashboard/tenants', label: 'Tenants' },
       { href: '/dashboard/staff', label: 'Staff' },
       { href: '/dashboard/roles', label: 'Roles y permisos' },

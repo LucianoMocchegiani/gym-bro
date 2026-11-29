@@ -8,6 +8,14 @@ test('ecommerce-only navigation hides Club modules and exposes Products', () => 
     false,
   );
   assert.equal(
+    canAccessNavHref('/dashboard/clientes', ['members.read'], 'ok', ['ecommerce']),
+    true,
+  );
+  assert.equal(
+    canAccessNavHref('/dashboard/clientes', ['members.read'], 'ok', ['club']),
+    false,
+  );
+  assert.equal(
     canAccessNavHref('/dashboard/caja', null, 'ok', ['ecommerce']),
     true,
   );

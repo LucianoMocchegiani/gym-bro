@@ -23,7 +23,9 @@ import { CurrentTenant } from '../tenant/decorators/current-tenant.decorator';
 import { RequirePlatformModule } from '../tenant/decorators/require-platform-module.decorator';
 import { RequireTenantAuth } from '../tenant/decorators/require-tenant-auth.decorator';
 import {
+  CreateCustomerDto,
   CreateMemberDto,
+  ListCustomersQueryDto,
   ListMembersQueryDto,
   UpdateMemberDto,
   UpdateMemberStatusDto,
@@ -49,6 +51,42 @@ export class MembersController {
     @Query() query: ListMembersQueryDto,
   ): Promise<ListResult<MemberDetail>> {
     return this.membersService.list(tenantId, query);
+  }
+
+  @Get('customers')
+  @RequirePlatformModule('ecommerce')
+  @RequirePermission('members.read')
+  listCustomers(
+    @CurrentTenant() tenantId: string,
+    @Query() query: ListCustomersQueryDto,
+  ) {
+    return this.membersService.listCustomers(tenantId, query);
+  }
+
+  @Post('customers')
+  @HttpCode(HttpStatus.CREATED)
+  @RequirePlatformModule('ecommerce')
+  @RequirePermission('members.write')
+  createCustomer(
+    @CurrentTenant() tenantId: string,
+    @CurrentUser() user: AuthUser,
+    @Body() dto: CreateCustomerDto,
+  ) {
+    return this.membersService.createCustomer(
+      tenantId,
+      dto,
+      toAuditActor(user),
+    );
+  }
+
+  @Get('customers/:customerId/purchases')
+  @RequirePlatformModule('ecommerce')
+  @RequirePermission('members.read')
+  listCustomerPurchases(
+    @CurrentTenant() tenantId: string,
+    @Param('customerId', ParseUUIDPipe) customerId: string,
+  ) {
+    return this.membersService.listCustomerPurchases(tenantId, customerId);
   }
 
   /**
