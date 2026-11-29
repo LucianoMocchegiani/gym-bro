@@ -7,13 +7,23 @@ import { asArray, asRecord, toolFromGymbro } from '../slim.js';
 /**
  * Sugiere rutas del Admin según permisos efectivos del staff (`GET /api/me/permissions`).
  */
-export function registerNavTools(server: McpServer): void {
+export function registerNavTools(
+  server: McpServer,
+  modules: readonly string[] = [],
+): void {
+  const examples = [
+    'caja',
+    'gastos',
+    'reportes',
+    ...(modules.includes('club') ? ['puerta', 'afiliados', 'sesiones'] : []),
+    ...(modules.includes('ecommerce') ? ['productos', 'stock'] : []),
+  ].join(', ');
   server.registerTool(
     'suggest_nav',
     {
       title: 'Sugerir pantalla Admin',
       description:
-        'Devuelve hrefs del panel Admin que este staff puede ver. query es texto libre (caja, puerta, afiliados, reportes…). No navega sola: devolvé los links al usuario.',
+        `Devuelve hrefs del panel Admin que este staff puede ver. query es texto libre (${examples}). No navega sola: devolvé los links al usuario.`,
       inputSchema: {
         query: z
           .string()
@@ -30,7 +40,7 @@ export function registerNavTools(server: McpServer): void {
           (item): item is string => typeof item === 'string',
         );
         return {
-          links: suggestNavLinks(query ?? '', codes),
+          links: suggestNavLinks(query ?? '', codes, modules),
         };
       }),
   );

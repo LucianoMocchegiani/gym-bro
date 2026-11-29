@@ -2,7 +2,7 @@
 
 Resumen de cómo **se ven y se usan** las pantallas. Es el contenido de la guía pública `/docs`; las capturas se consultan allí. En el Admin, para abrir una ruta, usá `suggest_nav`.
 
-Fuera de esta guía: Super Admin. **No existen todavía:** rutinas por días, notificaciones push, tienda de productos físicos, noticias del local, bandeja de avisos del staff.
+Fuera de esta guía: Super Admin. **No existen todavía:** rutinas por días, notificaciones push, noticias del local, bandeja de avisos del staff. La tienda de productos físicos se explica en el topic `ecommerce`.
 
 ## Dos espacios
 

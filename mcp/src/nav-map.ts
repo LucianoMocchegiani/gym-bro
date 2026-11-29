@@ -6,6 +6,8 @@ export type NavEntry = {
   anyOf: readonly string[];
   /** Además de `anyOf`: hacen falta todos. */
   allOf?: readonly string[];
+  module?: 'club' | 'ecommerce';
+  anyModule?: readonly ('club' | 'ecommerce')[];
   keywords: readonly string[];
 };
 
@@ -17,6 +19,7 @@ export const NAV_MAP: readonly NavEntry[] = [
   {
     href: '/dashboard/puerta',
     label: 'Puerta',
+    module: 'club',
     anyOf: ['access.verify', 'access.manual_pass'],
     keywords: ['puerta', 'ingreso', 'acceso', 'entrar'],
   },
@@ -29,6 +32,7 @@ export const NAV_MAP: readonly NavEntry[] = [
   {
     href: '/dashboard/vencimientos',
     label: 'Vencimientos',
+    module: 'club',
     anyOf: ['members.read'],
     keywords: ['vencimiento', 'vencimientos', 'renovar', 'tolerancia'],
   },
@@ -47,6 +51,7 @@ export const NAV_MAP: readonly NavEntry[] = [
   {
     href: '/dashboard/devoluciones',
     label: 'Devoluciones',
+    anyModule: ['club', 'ecommerce'],
     anyOf: ['transaction_items.refund'],
     keywords: ['devolucion', 'devoluciones', 'refund'],
   },
@@ -59,12 +64,14 @@ export const NAV_MAP: readonly NavEntry[] = [
   {
     href: '/dashboard/afiliados',
     label: 'Afiliados',
+    module: 'club',
     anyOf: ['members.read'],
     keywords: ['afiliado', 'afiliados', 'socio', 'ficha', 'miembro'],
   },
   {
     href: '/dashboard/afiliados/importar',
     label: 'Importar afiliados',
+    module: 'club',
     anyOf: [],
     allOf: ['members.import', 'members.write'],
     keywords: [
@@ -93,36 +100,49 @@ export const NAV_MAP: readonly NavEntry[] = [
   {
     href: '/dashboard/servicios',
     label: 'Servicios',
+    module: 'club',
     anyOf: ['catalog.write'],
     keywords: ['servicio', 'servicios'],
   },
   {
     href: '/dashboard/packs',
     label: 'Packs',
+    module: 'club',
     anyOf: ['catalog.write'],
     keywords: ['pack', 'packs', 'plan'],
   },
   {
     href: '/dashboard/sesiones',
     label: 'Sesiones',
+    module: 'club',
     anyOf: ['sessions.write'],
     keywords: ['sesion', 'sesiones', 'clase', 'clases', 'calendario'],
   },
   {
+    href: '/dashboard/productos',
+    label: 'Productos',
+    module: 'ecommerce',
+    anyOf: ['products.read'],
+    keywords: ['producto', 'productos', 'inventario', 'stock'],
+  },
+  {
     href: '/dashboard/config',
     label: 'Configuración',
+    anyModule: ['club', 'ecommerce'],
     anyOf: ['tenant.settings.read', 'tenant.settings.write', 'mp.connect'],
     keywords: ['config', 'ajustes', 'mercadopago', 'mp'],
   },
   {
     href: '/dashboard/avisos',
     label: 'Avisos',
+    anyModule: ['club', 'ecommerce'],
     anyOf: ['tenant.settings.read', 'tenant.settings.write'],
     keywords: ['aviso', 'avisos', 'plantilla', 'notificacion', 'email'],
   },
   {
     href: '/dashboard/web',
     label: 'Web del gym',
+    anyModule: ['club', 'ecommerce'],
     anyOf: ['tenant.settings.read', 'tenant.settings.write'],
     keywords: ['web', 'pagina', 'sitio', 'portada', 'slider', 'landing', 'vidriera'],
   },
@@ -147,6 +167,7 @@ function allowed(entry: NavEntry, codes: Set<string>): boolean {
 export function suggestNavLinks(
   query: string,
   permissionCodes: string[],
+  modules?: readonly string[],
 ): NavLink[] {
   const codes = new Set(permissionCodes);
   const q = query
@@ -154,7 +175,14 @@ export function suggestNavLinks(
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{M}/gu, '');
-  const visible = NAV_MAP.filter((entry) => allowed(entry, codes));
+  const visible = NAV_MAP.filter(
+    (entry) =>
+      (!entry.module || !modules || modules.includes(entry.module)) &&
+      (!entry.anyModule ||
+        !modules ||
+        entry.anyModule.some((module) => modules.includes(module))) &&
+      allowed(entry, codes),
+  );
   if (!q) {
     return visible.map(({ href, label }) => ({ href, label }));
   }

@@ -22,40 +22,53 @@ import { registerSessionWriteTools } from './tools/write-sessions.js';
 import { registerStaffWriteTools } from './tools/write-staff.js';
 
 /**
- * Servidor MCP GymBro: lectura A–D + propuestas de escritura (`propose_*`).
+ * Servidor MCP GymBro: tools comunes + las específicas de los módulos del tenant.
  *
  * @remarks Ningún tool visible al modelo escribe: solo `confirm_proposal` (userOnly) ejecuta,
  * ante el clic del usuario. El Bearer vive en ALS del request HTTP.
  */
-export function createGymbroMcpServer(options: { publicOnly?: boolean } = {}): McpServer {
+export function createGymbroMcpServer(options: {
+  publicOnly?: boolean;
+  modules?: readonly string[];
+} = {}): McpServer {
+  const modules = options.modules ?? [];
+  const hasClub = modules.includes('club');
   const server = new McpServer(
     {
       name: 'gymbro-mcp',
       version: '0.1.0',
     },
-    { instructions: assistantWriteInstructions() },
+    {
+      instructions: options.publicOnly
+        ? 'Solo podés explicar el producto con get_help; no hay un tenant detrás.'
+        : assistantWriteInstructions(modules),
+    },
   );
-  registerHelpTools(server);
+  registerHelpTools(server, options.publicOnly ? undefined : modules);
   if (options.publicOnly) return server;
-  registerMemberTools(server);
-  registerAccessTools(server);
-  registerSessionTools(server);
+
+  registerNavTools(server, modules);
+  registerReportsTools(server, { includeMemberReports: hasClub });
   registerRegisterTools(server);
-  registerNavTools(server);
-  registerReportsTools(server);
   registerExpenseTools(server);
   registerRefundTools(server);
-  registerDebitTools(server);
-  registerCatalogTools(server);
   registerRoleTools(server);
   registerAuditTools(server);
-  registerLimitsTools(server);
+  registerLimitsTools(server, modules);
   registerExpenseWriteTools(server);
-  registerMemberWriteTools(server);
-  registerCatalogWriteTools(server);
-  registerSessionWriteTools(server);
-  registerReservationWriteTools(server);
   registerStaffWriteTools(server);
   registerConfirmTools(server);
+
+  if (hasClub) {
+    registerMemberTools(server);
+    registerAccessTools(server);
+    registerSessionTools(server);
+    registerDebitTools(server);
+    registerCatalogTools(server);
+    registerMemberWriteTools(server);
+    registerCatalogWriteTools(server);
+    registerSessionWriteTools(server);
+    registerReservationWriteTools(server);
+  }
   return server;
 }

@@ -4,7 +4,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { Hono } from 'hono';
 import { config } from './config.js';
-import { pingGymbro } from './gymbro-client.js';
+import { GymbroApiError, gymbroGet, pingGymbro } from './gymbro-client.js';
+import { parseTenantModules } from './tenant-modules.js';
 import { isAnonymousRuntimeToken } from './anonymous.js';
 import { requestBearer } from './request-auth.js';
 import { createGymbroMcpServer } from './server.js';
@@ -48,6 +49,13 @@ function jsonRpcError(status: number, message: string): Response {
     },
     { status },
   );
+}
+
+async function getTenantModules(token: string): Promise<string[]> {
+  const response = await requestBearer.run(token, () =>
+    gymbroGet('/api/tenant/platform-modules'),
+  );
+  return parseTenantModules(response);
 }
 
 /**
@@ -102,6 +110,17 @@ export function createApp(): Hono {
     }
 
     if (c.req.method === 'POST' && !sessionHeader && isInitializeRequest(parsedBody)) {
+      let modules: string[] = [];
+      if (!publicOnly) {
+        try {
+          modules = await getTenantModules(token);
+        } catch (error) {
+          if (error instanceof GymbroApiError && [401, 403].includes(error.status)) {
+            return jsonRpcError(error.status, error.status === 401 ? 'Unauthorized' : 'Forbidden');
+          }
+          return jsonRpcError(503, 'Unable to load tenant modules');
+        }
+      }
       const holder: Partial<McpSession> = {};
       const transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: () => randomUUID(),
@@ -121,7 +140,7 @@ export function createApp(): Hono {
           void session?.server.close();
         },
       });
-      const server = createGymbroMcpServer({ publicOnly });
+      const server = createGymbroMcpServer({ publicOnly, modules });
       holder.transport = transport;
       holder.server = server;
       transport.onclose = () => {

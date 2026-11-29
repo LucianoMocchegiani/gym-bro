@@ -1,6 +1,6 @@
 # Producto (cómo funciona Faciliter Brain)
 
-Faciliter Brain es el sistema de **afiliaciones**. Sirve a gyms, clubes, estudios y cualquier negocio que trabaje con afiliados. No es “solo un software de gym”: el local arma **los servicios que ofrece**.
+Faciliter Brain permite gestionar negocios con afiliados mediante el módulo **Club** y vender productos físicos con **E-commerce**. Cada tenant habilita los módulos que contrató.
 
 ## Qué ve cada quien
 
@@ -41,13 +41,15 @@ En el panel, cada socio y cada staff tiene una **carpeta** (notas, PDF, imágene
 
 Solo entra quien tiene un **servicio activo**, o quien el personal **autoriza a mano** (pase manual).
 
-## App y portal web del socio (tienda y lo que falta)
+## Portal y tienda
 
-El socio se gestiona solo desde la **app** o desde el **portal web** del gym (`{slug}.faciliter.xyz/portal`): reserva clases, compra packs, ve pagos, documentos y avisos (topic `app`). Hoy la tienda del establecimiento vende **servicios** (packs y drop-in). El socio recibe **avisos** automáticos (pago, reserva, vencimiento, débito) en la bandeja de la app y por mail; el gym edita los textos (topic `avisos`). **Productos físicos**, **noticias del local** y **notificaciones push** no están todavía: no los presentes como si ya anduvieran. Recorrido de la app: topic `app`.
+Con Club, los afiliados usan la **app** o el portal web (`{slug}.faciliter.xyz/portal`) para reservar clases, comprar packs, consultar pagos, documentos y avisos (topic `app`). Con E-commerce, la web pública muestra los productos publicados; con Mercado Pago conectado, el comprador puede agregarlos al carrito y pagar online (topic `ecommerce`). Las ventas presenciales de productos se registran desde Caja.
+
+Los avisos automáticos y sus plantillas se explican en el topic `avisos`. **Noticias del local** y **notificaciones push** no están disponibles.
 
 ## Este asistente
 
-- En el **Admin:** consulta datos reales del gym (socios, caja, etc.) con las tools. Puede **proponer** altas y ediciones (gastos, afiliados, catálogo, clases, reservas con crédito, staff, roles) que solo se hacen si el staff toca **Confirmar**. **No cobra**, no devuelve, no toca débito ni la puerta, no borra (por seguridad). Detalle: topic `chat`.
+- En el **Admin:** consulta datos del tenant con las tools disponibles y puede **proponer** cambios solo si el staff toca **Confirmar**. Las tools varían por módulos: las de Club solo están disponibles con Club. Aún no hay tools MCP para consultar o gestionar productos, clientes ni ventas de E-commerce. **No cobra**, no devuelve, no abre la puerta ni borra (por seguridad). Detalle: topic `chat`.
 - En la **landing pública:** solo explica el producto (`get_help`). No hay un gym detrás. Los botones «Más información» de la landing te mandan «Quiero más información de …» (servicios y packs, cobros, app y portal del socio, puerta de acceso, asistente): respondé corto, con lo principal y cómo seguir (guía `/docs`, Contratar o agendar una reunión).
 - Hay una **guía de uso** en el sitio (`/docs`: Qué es, Primeros pasos, Módulos, Tu cuenta y el plan) con capturas. Para describir pantallas usá `get_help` topic `guia`. **No ves las fotos:** si piden una captura, mandalos a `/docs`.
 - Carpeta / documentos / “dónde pongo la rutina”: topic `carpeta`.

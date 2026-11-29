@@ -32,19 +32,13 @@ docker compose up --build -d api mcp
 
 ## Tools (C3 + C6)
 
-**A:** `search_members`, `get_member_account`, `preview_member_access`, `list_sessions`, `get_session`, `get_cash_day`, `suggest_nav`.
+Las tools se registran al iniciar la sesión MCP según `GET /api/tenant/platform-modules` del tenant autenticado. **Comunes**, en ambos módulos: `get_cash_day`, `get_reports_summary`, `get_expenses_summary`, `list_expenses`, `list_refund_requests`, `suggest_nav`, `search_staff`, tools de staff/roles y auditoría, gastos `propose_*`, `get_assistant_limits` y `confirm_proposal`. **Club** agrega afiliados (`search_members`, `get_member_account` y propuestas), `preview_member_access`, sesiones y reservas, débitos, servicios/packs y `get_member_reports_summary`. Los tenants con ambos módulos reciben los dos grupos. Las APIs mantienen sus propios permisos y guards; ocultar una tool no reemplaza la autorización.
 
-**B:** `get_reports_summary`, `get_expenses_summary` y `list_expenses` (gastos, `expenses.read`; etiqueta por nombre), `list_refund_requests`, `list_debit_mandates`.
+Todavía no hay tools MCP específicas de **E-commerce** para productos, clientes o ventas. El grupo común sigue disponible y `get_help` ofrece el topic `ecommerce` si el módulo está activo. Al cambiar los módulos de un tenant, hay que abrir una sesión MCP nueva para refrescar la lista.
 
-**C:** `list_services`, `list_packs`, `get_pack`, `list_roles`, `get_role`, `search_audit_events`.
+`get_help` carga artículos de `mcp/help/` y lista solo temas comunes y los correspondientes a los módulos activos. La landing pública, sin tenant, conserva la ayuda general. `guia.md` resume la guía canónica `web/content/docs/guia.md` (`/docs`). Cada pantalla o flujo nuevo requiere su artículo de ayuda; el chat no debe inventar funcionalidades.
 
-**D:** `get_help` (artículos en `mcp/help/`: `producto`, `guia`, `mercadopago`, `carpeta` = notas/PDF socio y staff, `migracion` = importar afiliados + contraseña temporal, `gastos` = egresos del gym, `avisos`, `app`, `cuenta` = cuenta Faciliter y contraseñas, `plan` = contratar y Plan / Uso, `soporte`, etc.). `guia.md` resume la guía canónica `web/content/docs/guia.md` (`/docs`).
-
-Cada pantalla o flujo nuevo del producto lleva **artículo `mcp/help/{topic}.md`**, topic en `get_help`, y una línea en `guia.md` / `producto.md`. El chat no adivina features: lee help.
-
-**Staff:** `search_staff`.
-
-**Escritura (C8):** `propose_*` (gastos, afiliados, servicios, packs, clases, series, reservas, lista de espera, staff, roles) **no escriben**: guardan una propuesta en memoria (2 min, un uso, atada a `tenantId:sub`) y devuelven la tarjeta. `confirm_proposal` (con `_meta` `chat/userOnly`, el modelo no la ve) la ejecuta ante el clic del staff vía `chat-api` `POST …/user-actions`. `get_assistant_limits` + `instructions` del server: qué no hace (caja, devoluciones, débito, puerta, config, borrar/cancelar, uploads) y que es por seguridad. Detalle: [`docs/16` §15](../docs/16-chat-mcp-diseno.md).
+**Escritura (C8):** las tools `propose_*` disponibles por módulo no escriben directamente: guardan una propuesta en memoria (2 min, un uso, atada a `tenantId:sub`) y devuelven la tarjeta. `confirm_proposal` (con `_meta` `chat/userOnly`, el modelo no la ve) la ejecuta ante el clic del staff vía `chat-api` `POST …/user-actions`. `get_assistant_limits` + instrucciones del server reflejan el módulo activo. Detalle: [`docs/16` §15](../docs/16-chat-mcp-diseno.md).
 
 403 de Nest → texto de tool “No hay permiso para esta consulta.” Preview de ingreso **no** escribe `access_attempts`.
 
