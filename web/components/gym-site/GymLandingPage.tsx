@@ -67,6 +67,7 @@ export function GymLandingPage({
       contactEmail={site?.contactEmail ?? null}
       showPlans={hasPlans}
       showProducts={hasProducts}
+      showCart={hasProducts && onlineCheckout}
     >
       {site && hasCustomLanding ? (
         <MktShell as="section" className="site-hero-section"><SiteHeroView hero={site.hero} actions={<HeroActions hasPlans={hasPlans} hasProducts={hasProducts} />} /></MktShell>
