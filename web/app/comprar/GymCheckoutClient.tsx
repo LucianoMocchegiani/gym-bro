@@ -29,10 +29,12 @@ import {
   useMemberCart,
 } from '@/lib/member-cart';
 import { mpCheckoutErrorText, redirectToMpCheckout } from '@/lib/mp-checkout';
+import { siteBrandStyle } from '@/lib/site-theme';
 
 type Props = {
   slug: string;
   gymName: string;
+  brandColor: string;
   pack?: StorePack;
   cartCheckout?: boolean;
 };
@@ -46,18 +48,19 @@ function errorText(err: unknown, fallback: string): string {
  * (`/portal/carrito`); quien no es socio carga sus datos y se da de alta recién
  * con el pago aprobado (`/portal?alta=`).
  */
-export function GymCheckoutClient({ slug, gymName, pack, cartCheckout }: Props) {
+export function GymCheckoutClient({ slug, gymName, brandColor, pack, cartCheckout }: Props) {
   const { session: identity, ready } = useIdentityAuth();
   const { session: member } = useMemberSession(slug);
 
   if (!ready) {
-    return <LoginPending message="Cargando…" />;
+    return <LoginPending message="Cargando…" brand={gymName} brandColor={brandColor} />;
   }
   if (cartCheckout) {
     return (
       <ProductCartCheckout
         slug={slug}
         gymName={gymName}
+        brandColor={brandColor}
         identity={identity}
         member={member}
       />
@@ -70,6 +73,8 @@ export function GymCheckoutClient({ slug, gymName, pack, cartCheckout }: Props) 
       <AddToCartStep
         owner={`${member.tenantId}:${member.memberId}`}
         pack={pack}
+        gymName={gymName}
+        brandColor={brandColor}
       />
     );
   }
@@ -79,6 +84,7 @@ export function GymCheckoutClient({ slug, gymName, pack, cartCheckout }: Props) 
         brand={gymName}
         title="Comprá tu plan"
         subtitle={`${pack.name} · ${price}. Entrá o creá tu cuenta Faciliter para seguir.`}
+        brandColor={brandColor}
       />
     );
   }
@@ -86,6 +92,7 @@ export function GymCheckoutClient({ slug, gymName, pack, cartCheckout }: Props) 
     <JoinStep
       slug={slug}
       gymName={gymName}
+      brandColor={brandColor}
       pack={pack}
       defaultName={identity.name ?? ''}
       email={identity.email}
@@ -107,15 +114,17 @@ function PackSummary({ pack }: { pack: StorePack }) {
 
 function CheckoutCard({
   gymName,
+  brandColor,
   title,
   children,
 }: {
   gymName: string;
+  brandColor: string;
   title: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="login-page">
+    <div className="login-page gym-site-branded" style={siteBrandStyle(brandColor)}>
       <div className="login-theme-slot">
         <ThemeToggle />
       </div>
@@ -136,12 +145,14 @@ function CheckoutCard({
 function JoinStep({
   slug,
   gymName,
+  brandColor,
   pack,
   defaultName,
   email,
 }: {
   slug: string;
   gymName: string;
+  brandColor: string;
   pack: StorePack;
   defaultName: string;
   email: string;
@@ -196,11 +207,11 @@ function JoinStep({
   }
 
   if (checking) {
-    return <LoginPending message="Revisando tu cuenta…" />;
+    return <LoginPending message="Revisando tu cuenta…" brand={gymName} brandColor={brandColor} />;
   }
 
   return (
-    <CheckoutCard gymName={gymName} title={pack.name}>
+    <CheckoutCard gymName={gymName} brandColor={brandColor} title={pack.name}>
       <PackSummary pack={pack} />
       <form onSubmit={(e) => void onSubmit(e)}>
         <p className="muted">
@@ -253,11 +264,13 @@ function JoinStep({
 function ProductCartCheckout({
   slug,
   gymName,
+  brandColor,
   identity,
   member,
 }: {
   slug: string;
   gymName: string;
+  brandColor: string;
   identity: IdentitySession | null;
   member: MemberSession | null;
 }) {
@@ -317,11 +330,11 @@ function ProductCartCheckout({
   }
 
   if (member) {
-    return <LoginPending message="Abriendo tu carrito…" />;
+    return <LoginPending message="Abriendo tu carrito…" brand={gymName} brandColor={brandColor} />;
   }
   if (cart.count === 0) {
     return (
-      <CheckoutCard gymName={gymName} title="Tu carrito">
+      <CheckoutCard gymName={gymName} brandColor={brandColor} title="Tu carrito">
         <p className="muted">No hay productos en el carrito.</p>
         <Link className="btn" href="/#productos">Volver a productos</Link>
       </CheckoutCard>
@@ -334,13 +347,14 @@ function ProductCartCheckout({
         brand={gymName}
         title="Continuá tu compra"
         subtitle="Entrá o creá tu cuenta Faciliter para pagar los productos."
+        brandColor={brandColor}
       />
     );
   }
 
   const total = cart.total;
   return (
-    <CheckoutCard gymName={gymName} title="Finalizar compra">
+    <CheckoutCard gymName={gymName} brandColor={brandColor} title="Finalizar compra">
       <CartLineList
         items={cart.lines.map((line) => ({ ...line, key: cartLineKey(line) }))}
         total={total}
@@ -376,7 +390,7 @@ function ProductCartCheckout({
 }
 
 /** Socio: el pack va al carrito del portal y se paga junto con lo demás. */
-function AddToCartStep({ owner, pack }: { owner: string; pack: StorePack }) {
+function AddToCartStep({ owner, pack, gymName, brandColor }: { owner: string; pack: StorePack; gymName: string; brandColor: string }) {
   const router = useRouter();
 
   useEffect(() => {
@@ -384,5 +398,5 @@ function AddToCartStep({ owner, pack }: { owner: string; pack: StorePack }) {
     router.replace('/portal/carrito');
   }, [owner, pack, router]);
 
-  return <LoginPending message="Agregando al carrito…" />;
+  return <LoginPending message="Agregando al carrito…" brand={gymName} brandColor={brandColor} />;
 }
