@@ -17,16 +17,18 @@ import type { MemberDetail, MemberStatus } from '@/lib/api/members';
 import { formatMemberStatus } from '@/lib/member-labels';
 
 /**
- * Ficha + cambio de status del afiliado (CU-AFI-002/003).
+ * Ficha compartida; documento/foto y débito solo se muestran en Club.
  */
 export function MemberFichaPanel({
   memberId,
   onSaved,
   onCancel,
+  mode = 'member',
 }: {
   memberId: string;
   onSaved?: (member: MemberDetail) => void;
   onCancel?: () => void;
+  mode?: 'member' | 'customer';
 }) {
   const [member, setMember] = useState<MemberDetail | null>(null);
   const [name, setName] = useState('');
@@ -65,12 +67,12 @@ export function MemberFichaPanel({
         setLoadError(
           err instanceof ApiClientError
             ? err.message
-            : 'No se pudo cargar el afiliado',
+            : `No se pudo cargar el ${mode === 'customer' ? 'cliente' : 'afiliado'}`,
         );
       }
     })();
     return () => { cancelled = true; };
-  }, [memberId]);
+  }, [memberId, mode]);
 
   async function onSave(e: FormEvent) {
     e.preventDefault();
@@ -79,9 +81,9 @@ export function MemberFichaPanel({
       name !== (member.name ?? '') ||
       email !== member.email ||
       phone !== (member.phone ?? '') ||
-      document !== (member.document ?? '') ||
-      imageUrl !== (member.imageUrl ?? null) ||
-      imageFile !== null;
+      (mode === 'member' && document !== (member.document ?? '')) ||
+      (mode === 'member' && imageUrl !== (member.imageUrl ?? null)) ||
+      (mode === 'member' && imageFile !== null);
     if (!dirty) {
       onCancel?.();
       return;
@@ -96,7 +98,7 @@ export function MemberFichaPanel({
     setSaveOk(false);
     try {
       let finalImageUrl = imageUrl;
-      if (imageFile) {
+      if (mode === 'member' && imageFile) {
         try {
           finalImageUrl = await uploadImageToApi(imageFile, 'members');
         } catch (imgErr) {
@@ -112,8 +114,12 @@ export function MemberFichaPanel({
         name: name.trim(),
         email: email.trim(),
         phone: phone.trim() ? phone.trim() : null,
-        document: document.trim() ? document.trim() : null,
-        imageUrl: finalImageUrl,
+        ...(mode === 'member'
+          ? {
+              document: document.trim() ? document.trim() : null,
+              imageUrl: finalImageUrl,
+            }
+          : {}),
       });
       setMember(updated);
       setSaveOk(true);
@@ -122,7 +128,7 @@ export function MemberFichaPanel({
       setSaveError(
         err instanceof ApiClientError
           ? err.message
-          : 'No se pudo guardar la ficha',
+          : `No se pudo guardar la ficha del ${mode === 'customer' ? 'cliente' : 'afiliado'}`,
       );
     } finally {
       setBusy(false);
@@ -162,11 +168,13 @@ export function MemberFichaPanel({
 
   return (
     <div className="admin-stack">
-      <p className="muted small">
-        <Link href={`/dashboard/caja?memberId=${encodeURIComponent(memberId)}&vista=debitos`}>
-          Débito automático en Caja
-        </Link>
-      </p>
+      {mode === 'member' ? (
+        <p className="muted small">
+          <Link href={`/dashboard/caja?memberId=${encodeURIComponent(memberId)}&vista=debitos`}>
+            Débito automático en Caja
+          </Link>
+        </p>
+      ) : null}
       <Panel title="Datos">
         <form className="admin-form" onSubmit={(e) => void onSave(e)}>
           <label>
@@ -191,19 +199,23 @@ export function MemberFichaPanel({
             Teléfono
             <input value={phone} onChange={(e) => setPhone(e.target.value)} />
           </label>
-          <label>
-            Documento
-            <input
-              value={document}
-              onChange={(e) => setDocument(e.target.value)}
-            />
-          </label>
-          <ImageUpload
-            value={imageUrl}
-            onFileSelect={setImageFile}
-            onClear={() => { setImageUrl(null); setImageFile(null); }}
-            label="Foto de perfil"
-          />
+          {mode === 'member' ? (
+            <>
+              <label>
+                Documento
+                <input
+                  value={document}
+                  onChange={(e) => setDocument(e.target.value)}
+                />
+              </label>
+              <ImageUpload
+                value={imageUrl}
+                onFileSelect={setImageFile}
+                onClear={() => { setImageUrl(null); setImageFile(null); }}
+                label="Foto de perfil"
+              />
+            </>
+          ) : null}
           {imageWarning ? <p className="warn">{imageWarning}</p> : null}
           {saveError ? <p className="error">{saveError}</p> : null}
           {saveOk ? <p className="ok-msg">Ficha guardada.</p> : null}
@@ -246,7 +258,7 @@ export function MemberFichaPanel({
       <ConfirmDialog
         open={confirmSave}
         title="Guardar cambios"
-        description="¿Confirmás guardar los cambios de la ficha del afiliado?"
+        description={`¿Confirmás guardar los cambios de la ficha del ${mode === 'customer' ? 'cliente' : 'afiliado'}?`}
         confirmLabel="Guardar"
         busy={busy}
         onConfirm={() => { setConfirmSave(false); void doSave(); }}

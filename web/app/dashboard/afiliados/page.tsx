@@ -31,12 +31,21 @@ import {
 } from '@/components/RowActions';
 import { StatusPill, memberStatusTone } from '@/components/StatusPill';
 import { ApiClientError } from '@/lib/api/client';
-import { deleteMember, listMembers } from '@/lib/api/members';
-import type { MemberDetail, MemberStatus } from '@/lib/api/members';
+import {
+  deleteMember,
+  listCustomerPurchases,
+  listMembers,
+} from '@/lib/api/members';
+import type {
+  CustomerProductPurchase,
+  MemberDetail,
+  MemberStatus,
+} from '@/lib/api/members';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { formatMemberStatus } from '@/lib/member-labels';
 import { hasAllPermissions } from '@/lib/nav-permissions';
 import { useAccessDoor } from '@/lib/use-access-door';
+import { usePlatformModules } from '@/lib/use-platform-modules';
 
 const PAGE_SIZE = 20;
 
@@ -61,6 +70,14 @@ function AfiliadosInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { session } = useAuth();
+  const platformModules = usePlatformModules(session?.tenantId);
+  const hasClub = platformModules?.includes('club') ?? false;
+  const hasEcommerce = platformModules?.includes('ecommerce') ?? false;
+  const entityLabel = hasClub && hasEcommerce ? 'persona' : hasEcommerce ? 'cliente' : 'afiliado';
+  const entityPlural = hasClub && hasEcommerce ? 'personas' : hasEcommerce ? 'clientes' : 'afiliados';
+  const entityLabelCapitalized = `${entityLabel[0].toUpperCase()}${entityLabel.slice(1)}`;
+  const canCreate = hasAllPermissions(session?.permissionCodes, ['members.write']);
+  const canDelete = hasAllPermissions(session?.permissionCodes, ['members.deactivate']);
   const canImport = hasAllPermissions(session?.permissionCodes, [
     'members.import',
     'members.write',
@@ -69,7 +86,7 @@ function AfiliadosInner() {
   const cuentaId = searchParams.get('cuenta')?.trim() || null;
   const credencialId = searchParams.get('credencial')?.trim() || null;
   const carpetaId = searchParams.get('carpeta')?.trim() || null;
-  const doorProvider = useAccessDoor();
+  const doorProvider = useAccessDoor(hasClub);
   const createOpen =
     searchParams.get('nuevo') === '1' &&
     !fichaId &&
@@ -88,6 +105,10 @@ function AfiliadosInner() {
   const [error, setError] = useState<string | null>(null);
   const [flashOk, setFlashOk] = useState<string | null>(null);
   const [flashError, setFlashError] = useState<string | null>(null);
+  const [purchaseMember, setPurchaseMember] = useState<MemberDetail | null>(null);
+  const [purchases, setPurchases] = useState<CustomerProductPurchase[]>([]);
+  const [purchasesLoading, setPurchasesLoading] = useState(false);
+  const [purchaseError, setPurchaseError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -123,6 +144,28 @@ function AfiliadosInner() {
       cancelled = true;
     };
   }, [load]);
+
+  useEffect(() => {
+    if (!purchaseMember) return;
+    let cancelled = false;
+    void listCustomerPurchases(purchaseMember.id)
+      .then((result) => {
+        if (!cancelled) setPurchases(result);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setPurchaseError(
+            err instanceof ApiClientError
+              ? err.message
+              : 'No se pudieron cargar las compras',
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPurchasesLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [purchaseMember]);
 
   function closeModals() {
     router.replace('/dashboard/afiliados', { scroll: false });
@@ -163,17 +206,19 @@ function AfiliadosInner() {
 
   return (
     <AdminShell
-      title="Afiliados"
+      title={hasClub && hasEcommerce ? 'Personas' : hasEcommerce ? 'Clientes' : 'Afiliados'}
       actions={
         <div className="page-head-actions">
-          {canImport ? (
+          {hasClub && canImport ? (
             <Link href="/dashboard/afiliados/importar" className="btn ghost">
               Importar
             </Link>
           ) : null}
-          <button type="button" className="btn" onClick={openCreate}>
-            + Nuevo
-          </button>
+          {canCreate ? (
+            <button type="button" className="btn" onClick={openCreate}>
+              + {hasEcommerce && !hasClub ? 'Nuevo cliente' : 'Nuevo'}
+            </button>
+          ) : null}
         </div>
       }
     >
@@ -185,7 +230,7 @@ function AfiliadosInner() {
             setPage(1);
             setAppliedQuery(query.trim());
           }}
-          placeholder="Nombre, email o doc"
+          placeholder={hasClub ? 'Nombre, email o doc' : 'Nombre o email'}
         />
         <ListFilterField
           label="Estado"
@@ -207,11 +252,11 @@ function AfiliadosInner() {
       {flashError ? <p className="err-msg">{flashError}</p> : null}
 
       <DataTable
-        description={listCountDescription(total, page, 'afiliado', 'afiliados')}
+        description={listCountDescription(total, page, entityLabel, entityPlural)}
         loading={loading}
         error={error}
         isEmpty={rows.length === 0}
-        emptyText="No hay afiliados con ese filtro."
+        emptyText={`No hay ${entityPlural} con ese filtro.`}
         page={page}
         hasMore={hasMore}
         onPageChange={setPage}
@@ -219,7 +264,7 @@ function AfiliadosInner() {
           <>
             <th>Nombre</th>
             <th>Email</th>
-            <th>Documento</th>
+            {hasClub ? <th>Documento</th> : null}
             <th>Estado</th>
             <th />
           </>
@@ -229,7 +274,7 @@ function AfiliadosInner() {
           <tr key={m.id}>
             <td>{m.name ?? '—'}</td>
             <td>{m.email}</td>
-            <td>{m.document ?? '—'}</td>
+            {hasClub ? <td>{m.document ?? '—'}</td> : null}
             <td>
               <StatusPill tone={memberStatusTone(m.status)}>
                 {formatMemberStatus(m.status)}
@@ -237,42 +282,45 @@ function AfiliadosInner() {
             </td>
             <td>
               <RowActions>
-                <RowIconButton
-                  label="Ficha"
-                  onClick={() => openFicha(m.id)}
-                >
+                <RowIconButton label="Ficha" onClick={() => openFicha(m.id)}>
                   <IconEdit />
                 </RowIconButton>
-                <RowIconButton
-                  label="Estado de cuenta"
-                  onClick={() => openCuenta(m.id)}
-                >
-                  <IconAccount />
-                </RowIconButton>
-                <RowIconButton
-                  label={
-                    doorProvider === 'ZKTECO'
-                      ? 'Acceso ZKTeco'
-                      : 'Credencial de acceso'
-                  }
-                  onClick={() => openCredencial(m.id)}
-                >
-                  <IconCredential />
-                </RowIconButton>
-                <RowIconButton
-                  label="Carpeta"
-                  onClick={() => openCarpeta(m.id)}
-                >
-                  <IconFolder />
-                </RowIconButton>
+                {hasClub ? (
+                  <>
+                    <RowIconButton label="Estado de cuenta" onClick={() => openCuenta(m.id)}>
+                      <IconAccount />
+                    </RowIconButton>
+                    <RowIconButton
+                      label={doorProvider === 'ZKTECO' ? 'Acceso ZKTeco' : 'Credencial de acceso'}
+                      onClick={() => openCredencial(m.id)}
+                    >
+                      <IconCredential />
+                    </RowIconButton>
+                    <RowIconButton label="Carpeta" onClick={() => openCarpeta(m.id)}>
+                      <IconFolder />
+                    </RowIconButton>
+                  </>
+                ) : null}
+                {hasEcommerce ? (
+                  <RowIconButton
+                    label="Compras"
+                    onClick={() => {
+                      setPurchaseError(null);
+                      setPurchases([]);
+                      setPurchasesLoading(true);
+                      setPurchaseMember(m);
+                    }}
+                  >
+                    <IconAccount />
+                  </RowIconButton>
+                ) : null}
                 <DeleteRowButton
-                  dialogTitle={`Eliminar afiliado?`}
-                  description={`Se eliminará en físico a ${m.name?.trim() || m.email} si no tiene historial. Con pagos, contratos, reservas u otra actividad no se podrá: conviene dar de baja o suspender.`}
+                  hidden={!canDelete}
+                  dialogTitle={`Eliminar ${entityLabel}?`}
+                  description={`Se eliminará en físico a ${m.name?.trim() || m.email} solo si no tiene historial; con compras, pagos u otra actividad, la API bloqueará el borrado y habrá que darlo de baja.`}
                   onDelete={() => deleteMember(m.id)}
                   onSuccess={() => {
-                    setFlashOk(
-                      `Afiliado eliminado: ${m.name?.trim() || m.email}`,
-                    );
+                    setFlashOk(`Eliminado: ${m.name?.trim() || m.email}`);
                     void load();
                   }}
                   onError={(err) => setFlashError(err.message)}
@@ -286,14 +334,15 @@ function AfiliadosInner() {
       <AdminModal
         open={createOpen}
         onClose={closeModals}
-        title="Nuevo afiliado"
+        title={`Nuevo ${entityLabel}`}
         description="Alta rápida."
       >
         <MemberCreateForm
+          mode={hasClub ? 'member' : 'customer'}
           onCancel={closeModals}
           onSuccess={(created) => {
             setFlashOk(
-              `Afiliado creado: ${created.name?.trim() || created.email}`,
+              `${entityLabelCapitalized} creado: ${created.name?.trim() || created.email}`,
             );
             closeModals();
             if (page === 1) {
@@ -308,7 +357,7 @@ function AfiliadosInner() {
       <AdminModal
         open={Boolean(fichaId)}
         onClose={closeModals}
-        title="Ficha del afiliado"
+        title={`Ficha del ${entityLabel}`}
         description="Datos y estado ACTIVE / SUSPENDED / INACTIVE."
         size="comfortable"
       >
@@ -316,10 +365,11 @@ function AfiliadosInner() {
           <MemberFichaPanel
             key={fichaId}
             memberId={fichaId}
+            mode={hasClub ? 'member' : 'customer'}
             onCancel={closeModals}
             onSaved={(m) => {
               setFlashOk(
-                `Ficha actualizada: ${m.name?.trim() || m.email}`,
+                `${entityLabelCapitalized} actualizado: ${m.name?.trim() || m.email}`,
               );
               void load();
             }}
@@ -328,19 +378,19 @@ function AfiliadosInner() {
       </AdminModal>
 
       <AdminModal
-        open={Boolean(cuentaId)}
+        open={hasClub && Boolean(cuentaId)}
         onClose={closeModals}
         title="Estado de cuenta"
         description="Contrato activo y reservas."
         size="wide"
       >
-        {cuentaId ? (
+        {hasClub && cuentaId ? (
           <MemberAccountPanel key={cuentaId} memberId={cuentaId} />
         ) : null}
       </AdminModal>
 
       <AdminModal
-        open={Boolean(credencialId)}
+        open={hasClub && Boolean(credencialId)}
         onClose={closeModals}
         title={
           doorProvider === 'ZKTECO' ? 'Acceso ZKTeco' : 'Credencial de acceso'
@@ -352,28 +402,66 @@ function AfiliadosInner() {
         }
         size="comfortable"
       >
-        {credencialId && doorProvider === 'ZKTECO' ? (
+        {hasClub && credencialId && doorProvider === 'ZKTECO' ? (
           <AccessLinksPanel
             key={credencialId}
             kind="member"
             subjectId={credencialId}
           />
         ) : null}
-        {credencialId && doorProvider === 'KUATIA' ? (
+        {hasClub && credencialId && doorProvider === 'KUATIA' ? (
           <MemberCredentialPanel key={credencialId} memberId={credencialId} />
         ) : null}
       </AdminModal>
 
       <AdminModal
-        open={Boolean(carpetaId)}
+        open={hasClub && Boolean(carpetaId)}
         onClose={closeModals}
         title="Carpeta"
         description="Notas y archivos (PDF o imagen). Las etiquetas las define el gym."
         size="comfortable"
       >
-        {carpetaId ? (
+        {hasClub && carpetaId ? (
           <PersonFolderModal key={carpetaId} kind="member" ownerId={carpetaId} />
         ) : null}
+      </AdminModal>
+
+      <AdminModal
+        open={Boolean(purchaseMember)}
+        onClose={() => setPurchaseMember(null)}
+        title={`Compras de ${purchaseMember?.name ?? purchaseMember?.email ?? ''}`}
+      >
+        {purchasesLoading ? (
+          <p>Cargando compras…</p>
+        ) : purchases.length ? (
+          <DataTable
+            description={`${purchases.length} compras`}
+            loading={false}
+            error={purchaseError}
+            isEmpty={false}
+            header={
+              <>
+                <th>Producto</th>
+                <th>Cantidad</th>
+                <th>Importe</th>
+                <th>Estado</th>
+                <th>Fecha</th>
+              </>
+            }
+          >
+            {purchases.map((purchase) => (
+              <tr key={purchase.id}>
+                <td>{purchase.productName}</td>
+                <td>{purchase.quantity}</td>
+                <td>Gs. {purchase.amount.toLocaleString('es-PY')}</td>
+                <td>{purchase.status}</td>
+                <td>{new Date(purchase.createdAt).toLocaleDateString()}</td>
+              </tr>
+            ))}
+          </DataTable>
+        ) : (
+          <p>{purchaseError ?? 'Este cliente todavía no tiene compras de productos.'}</p>
+        )}
       </AdminModal>
     </AdminShell>
   );

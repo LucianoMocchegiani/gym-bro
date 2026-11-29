@@ -33,16 +33,13 @@ import {
 } from '../tenants/tenant-slug';
 import { UploadService } from '../upload/upload.service';
 import {
-  CreateCustomerDto,
   CreateMemberDto,
-  ListCustomersQueryDto,
   ListMembersQueryDto,
   UpdateMemberDto,
   UpdateMemberStatusDto,
 } from './dto/member.dto';
 import {
   CustomerProductPurchase,
-  CustomerSummary,
   MemberAccountDetail,
   MemberDetail,
 } from './members.types';
@@ -52,7 +49,6 @@ const RECENT_PAYMENTS_LIMIT = 20;
 
 /** Whitelist de orden para {@link MembersService.list}. */
 const MEMBER_ORDER_FIELDS = ['createdAt', 'name', 'email', 'status'] as const;
-const CUSTOMER_ORDER_FIELDS = ['createdAt', 'name', 'email'] as const;
 
 /**
  * CRUD de afiliados y estado de cuenta (CU-AFI-001..005).
@@ -77,6 +73,7 @@ export class MembersService {
   async list(
     tenantId: string,
     query: ListMembersQueryDto = {},
+    includeClubFields = true,
   ): Promise<ListResult<MemberDetail>> {
     await this.assertTenantExists(tenantId);
     const n = normalizeListQuery(query);
@@ -93,7 +90,14 @@ export class MembersService {
             OR: [
               { email: { contains: n.q, mode: 'insensitive' } },
               { name: { contains: n.q, mode: 'insensitive' } },
-              { document: { contains: n.q, mode: 'insensitive' } },
+              { phone: { contains: n.q, mode: 'insensitive' } },
+              ...(includeClubFields
+                ? [
+                    {
+                      document: { contains: n.q, mode: 'insensitive' as const },
+                    },
+                  ]
+                : []),
             ],
           }
         : {}),
@@ -113,63 +117,6 @@ export class MembersService {
       n.page,
       n.pageSize,
     );
-  }
-
-  async listCustomers(
-    tenantId: string,
-    query: ListCustomersQueryDto = {},
-  ): Promise<ListResult<CustomerSummary>> {
-    await this.assertTenantExists(tenantId);
-    const n = normalizeListQuery(query);
-    const orderField = resolveOrderField(
-      n.orderBy,
-      CUSTOMER_ORDER_FIELDS,
-      'createdAt',
-    );
-    const where: Prisma.MemberWhereInput = {
-      tenantId,
-      ...(n.q
-        ? {
-            OR: [
-              { email: { contains: n.q, mode: 'insensitive' } },
-              { name: { contains: n.q, mode: 'insensitive' } },
-              { phone: { contains: n.q, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
-    };
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.member.findMany({
-        where,
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          phone: true,
-          createdAt: true,
-        },
-        orderBy: { [orderField]: n.order },
-        skip: n.skip,
-        take: n.take,
-      }),
-      this.prisma.member.count({ where }),
-    ]);
-    return toListResult(items, total, n.page, n.pageSize);
-  }
-
-  async createCustomer(
-    tenantId: string,
-    dto: CreateCustomerDto,
-    actor: AuditActor,
-  ): Promise<CustomerSummary> {
-    const member = await this.create(tenantId, dto, actor);
-    return {
-      id: member.id,
-      email: member.email,
-      name: member.name,
-      phone: member.phone,
-      createdAt: member.createdAt,
-    };
   }
 
   async listCustomerPurchases(

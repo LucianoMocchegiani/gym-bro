@@ -1,10 +1,10 @@
 import 'reflect-metadata';
 import { validate } from 'class-validator';
-import { CreateCustomerDto } from './member.dto';
+import { CreateMemberDto } from './member.dto';
 
-describe('CreateCustomerDto', () => {
-  it('allows an omitted password and keeps validation when supplied', async () => {
-    const dto = Object.assign(new CreateCustomerDto(), {
+describe('CreateMemberDto', () => {
+  it('allows an omitted password and validates one when supplied', async () => {
+    const dto = Object.assign(new CreateMemberDto(), {
       email: 'customer@example.com',
       name: 'Customer',
     });

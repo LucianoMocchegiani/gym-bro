@@ -2,8 +2,8 @@
 
 import { FormEvent, useState } from 'react';
 import { ApiClientError } from '@/lib/api/client';
-import { createCustomer, createMember } from '@/lib/api/members';
-import type { CustomerSummary, MemberDetail } from '@/lib/api/members';
+import { createMember } from '@/lib/api/members';
+import type { MemberDetail } from '@/lib/api/members';
 import { ImageUpload, uploadImageToApi } from '@/components/ImageUpload';
 
 /**
@@ -14,7 +14,7 @@ export function MemberCreateForm({
   onCancel,
   mode = 'member',
 }: {
-  onSuccess: (created: MemberDetail | CustomerSummary) => void;
+  onSuccess: (created: MemberDetail) => void;
   onCancel?: () => void;
   mode?: 'member' | 'customer';
 }) {
@@ -54,13 +54,15 @@ export function MemberCreateForm({
         password: password || undefined,
         phone: phone.trim() || undefined,
       };
-      const created = mode === 'customer'
-        ? await createCustomer(input)
-        : await createMember({
-            ...input,
-            document: document.trim() || undefined,
-            imageUrl: finalImageUrl ?? undefined,
-          });
+      const created = await createMember({
+        ...input,
+        ...(mode === 'member'
+          ? {
+              document: document.trim() || undefined,
+              imageUrl: finalImageUrl ?? undefined,
+            }
+          : {}),
+      });
       onSuccess(created);
     } catch (err) {
       setError(

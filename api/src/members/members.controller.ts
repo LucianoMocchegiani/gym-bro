@@ -1,5 +1,6 @@
 import {
   Body,
+  BadRequestException,
   Controller,
   Delete,
   ForbiddenException,
@@ -18,14 +19,13 @@ import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { toAuditActor } from '../audit/to-audit-actor';
 import { ListResult } from '../common/list';
+import { PlatformPlansService } from '../platform-plans/platform-plans.service';
 import { RequirePermission } from '../roles/decorators/require-permission.decorator';
 import { CurrentTenant } from '../tenant/decorators/current-tenant.decorator';
 import { RequirePlatformModule } from '../tenant/decorators/require-platform-module.decorator';
 import { RequireTenantAuth } from '../tenant/decorators/require-tenant-auth.decorator';
 import {
-  CreateCustomerDto,
   CreateMemberDto,
-  ListCustomersQueryDto,
   ListMembersQueryDto,
   UpdateMemberDto,
   UpdateMemberStatusDto,
@@ -42,40 +42,40 @@ import { MemberAccountDetail, MemberDetail } from './members.types';
 @RequireTenantAuth()
 @RequirePlatformModule('club')
 export class MembersController {
-  constructor(private readonly membersService: MembersService) {}
+  constructor(
+    private readonly membersService: MembersService,
+    private readonly platformPlans: PlatformPlansService,
+  ) {}
 
   @Get('members')
+  @RequirePlatformModule(['club', 'ecommerce'])
   @RequirePermission('members.read')
-  list(
+  async list(
     @CurrentTenant() tenantId: string,
     @Query() query: ListMembersQueryDto,
   ): Promise<ListResult<MemberDetail>> {
-    return this.membersService.list(tenantId, query);
+    const hasClub = await this.hasClub(tenantId);
+    const result = await this.membersService.list(tenantId, query, hasClub);
+    return {
+      ...result,
+      items: result.items.map((member) => this.presentMember(member, hasClub)),
+    };
   }
 
-  @Get('customers')
-  @RequirePlatformModule('ecommerce')
-  @RequirePermission('members.read')
-  listCustomers(
-    @CurrentTenant() tenantId: string,
-    @Query() query: ListCustomersQueryDto,
-  ) {
-    return this.membersService.listCustomers(tenantId, query);
-  }
-
-  @Post('customers')
+  @Post('members')
   @HttpCode(HttpStatus.CREATED)
-  @RequirePlatformModule('ecommerce')
+  @RequirePlatformModule(['club', 'ecommerce'])
   @RequirePermission('members.write')
-  createCustomer(
+  async create(
     @CurrentTenant() tenantId: string,
     @CurrentUser() user: AuthUser,
-    @Body() dto: CreateCustomerDto,
-  ) {
-    return this.membersService.createCustomer(
-      tenantId,
-      dto,
-      toAuditActor(user),
+    @Body() dto: CreateMemberDto,
+  ): Promise<MemberDetail> {
+    const hasClub = await this.hasClub(tenantId);
+    if (!hasClub) this.rejectClubFields(dto);
+    return this.presentMember(
+      await this.membersService.create(tenantId, dto, toAuditActor(user)),
+      hasClub,
     );
   }
 
@@ -130,58 +130,64 @@ export class MembersController {
   }
 
   @Get('members/:memberId')
+  @RequirePlatformModule(['club', 'ecommerce'])
   @RequirePermission('members.read')
-  findOne(
+  async findOne(
     @CurrentTenant() tenantId: string,
     @Param('memberId', ParseUUIDPipe) memberId: string,
   ): Promise<MemberDetail> {
-    return this.membersService.findOne(tenantId, memberId);
-  }
-
-  @Post('members')
-  @HttpCode(HttpStatus.CREATED)
-  @RequirePermission('members.write')
-  create(
-    @CurrentTenant() tenantId: string,
-    @CurrentUser() user: AuthUser,
-    @Body() dto: CreateMemberDto,
-  ): Promise<MemberDetail> {
-    return this.membersService.create(tenantId, dto, toAuditActor(user));
+    const hasClub = await this.hasClub(tenantId);
+    return this.presentMember(
+      await this.membersService.findOne(tenantId, memberId),
+      hasClub,
+    );
   }
 
   @Patch('members/:memberId')
+  @RequirePlatformModule(['club', 'ecommerce'])
   @RequirePermission('members.write')
-  update(
+  async update(
     @CurrentTenant() tenantId: string,
     @CurrentUser() user: AuthUser,
     @Param('memberId', ParseUUIDPipe) memberId: string,
     @Body() dto: UpdateMemberDto,
   ): Promise<MemberDetail> {
-    return this.membersService.update(
-      tenantId,
-      memberId,
-      dto,
-      toAuditActor(user),
+    const hasClub = await this.hasClub(tenantId);
+    if (!hasClub) this.rejectClubFields(dto);
+    return this.presentMember(
+      await this.membersService.update(
+        tenantId,
+        memberId,
+        dto,
+        toAuditActor(user),
+      ),
+      hasClub,
     );
   }
 
   @Patch('members/:memberId/status')
+  @RequirePlatformModule(['club', 'ecommerce'])
   @RequirePermission('members.deactivate')
-  updateStatus(
+  async updateStatus(
     @CurrentTenant() tenantId: string,
     @CurrentUser() user: AuthUser,
     @Param('memberId', ParseUUIDPipe) memberId: string,
     @Body() dto: UpdateMemberStatusDto,
   ): Promise<MemberDetail> {
-    return this.membersService.updateStatus(
-      tenantId,
-      memberId,
-      dto,
-      toAuditActor(user),
+    const hasClub = await this.hasClub(tenantId);
+    return this.presentMember(
+      await this.membersService.updateStatus(
+        tenantId,
+        memberId,
+        dto,
+        toAuditActor(user),
+      ),
+      hasClub,
     );
   }
 
   @Delete('members/:memberId')
+  @RequirePlatformModule(['club', 'ecommerce'])
   @RequirePermission('members.deactivate')
   remove(
     @CurrentTenant() tenantId: string,
@@ -189,5 +195,32 @@ export class MembersController {
     @Param('memberId', ParseUUIDPipe) memberId: string,
   ): ReturnType<MembersService['remove']> {
     return this.membersService.remove(tenantId, memberId, toAuditActor(user));
+  }
+
+  private async hasClub(tenantId: string): Promise<boolean> {
+    return (await this.platformPlans.getTenantModules(tenantId)).includes(
+      'club',
+    );
+  }
+
+  private rejectClubFields(dto: {
+    document?: string | null;
+    imageUrl?: string | null;
+    branchId?: string | null;
+  }): void {
+    if (
+      dto.document !== undefined ||
+      dto.imageUrl !== undefined ||
+      dto.branchId !== undefined
+    ) {
+      throw new BadRequestException(
+        'document, imageUrl y branchId requieren el módulo Club.',
+      );
+    }
+  }
+
+  private presentMember(member: MemberDetail, hasClub: boolean): MemberDetail {
+    if (hasClub) return member;
+    return { ...member, document: null, imageUrl: null, branchId: null };
   }
 }
