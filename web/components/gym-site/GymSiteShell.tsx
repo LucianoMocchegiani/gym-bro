@@ -90,6 +90,7 @@ export function GymSiteShell({
   contactEmail,
   showPlans = true,
   showProducts = false,
+  showCart = showProducts,
 }: {
   slug: string;
   gymName: string;
@@ -100,6 +101,7 @@ export function GymSiteShell({
   contactEmail?: string | null;
   showPlans?: boolean;
   showProducts?: boolean;
+  showCart?: boolean;
 }) {
   const configuredSocials = SOCIALS.flatMap(([key, label]) =>
     socialLinks?.[key] ? [{ key, label, href: socialLinks[key]! }] : [],
@@ -130,7 +132,7 @@ export function GymSiteShell({
           {showPlans ? <Link href="/#planes">Planes</Link> : null}
           {showProducts ? <Link href="/#productos">Productos</Link> : null}
         </nav>
-        <GymHeaderActions slug={slug} showCart={showProducts} />
+        <GymHeaderActions slug={slug} showCart={showCart} />
       </header>
       {children}
       <footer className="mkt-footer">
