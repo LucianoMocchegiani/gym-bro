@@ -56,8 +56,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Personas',
     items: [
-      { href: '/dashboard/afiliados', label: 'Afiliados' },
-      { href: '/dashboard/clientes', label: 'Clientes' },
+      { href: '/dashboard/afiliados', label: 'Personas' },
       { href: '/dashboard/tenants', label: 'Tenants' },
       { href: '/dashboard/staff', label: 'Staff' },
       { href: '/dashboard/roles', label: 'Roles y permisos' },
@@ -166,9 +165,22 @@ export function AdminShell({
     return groups
       .map((group) => ({
         ...group,
-        items: group.items.filter((item) =>
-          canAccessNavHref(item.href, permissionCodes, platformAccess, platformModules),
-        ),
+        items: group.items
+          .filter((item) =>
+            canAccessNavHref(item.href, permissionCodes, platformAccess, platformModules),
+          )
+          .map((item) =>
+            item.href === '/dashboard/afiliados'
+              ? {
+                  ...item,
+                  label: platformModules?.includes('club')
+                    ? platformModules.includes('ecommerce')
+                      ? 'Personas'
+                      : 'Afiliados'
+                    : 'Clientes',
+                }
+              : item,
+          ),
       }))
       .filter((group) => group.items.length > 0);
   }, [permissionCodes, hostSlug, platformAccess, platformModules]);

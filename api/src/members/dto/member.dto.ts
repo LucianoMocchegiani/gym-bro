@@ -55,26 +55,6 @@ export class CreateMemberDto {
   branchId?: string;
 }
 
-export class CreateCustomerDto {
-  @IsEmail()
-  email!: string;
-
-  @IsString()
-  @MinLength(2)
-  @MaxLength(120)
-  name!: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(40)
-  phone?: string;
-
-  @IsString()
-  @MinLength(8)
-  @MaxLength(128)
-  password!: string;
-}
-
 /**
  * Alta self-service desde la web del gym: datos del comprador + plan o productos.
  * El email es el de la cuenta Faciliter.
@@ -178,5 +158,3 @@ export class ListMembersQueryDto extends ListQueryDto {
   @IsEnum(MemberStatus)
   status?: MemberStatus;
 }
-
-export class ListCustomersQueryDto extends ListQueryDto {}

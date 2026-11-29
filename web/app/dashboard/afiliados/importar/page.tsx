@@ -17,6 +17,7 @@ import {
 import { useAuth } from '@/lib/auth/AuthProvider';
 import type { SavedMapping } from '@/lib/member-import/sheet';
 import { useAccessDoor } from '@/lib/use-access-door';
+import { usePlatformModules } from '@/lib/use-platform-modules';
 
 const IMPORT_CODES = ['members.import', 'members.write'] as const;
 
@@ -42,6 +43,8 @@ export default function ImportarAfiliadosPage() {
  */
 function ImportarInner() {
   const { session } = useAuth();
+  const platformModules = usePlatformModules(session?.tenantId);
+  const hasClub = platformModules?.includes('club') ?? false;
   const codes = session?.permissionCodes;
   const allowed =
     codes == null || IMPORT_CODES.every((c) => codes.includes(c));
@@ -69,13 +72,13 @@ function ImportarInner() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      if (cancelled || !allowed) return;
+      if (cancelled || !allowed || !hasClub) return;
       await load();
     })();
     return () => {
       cancelled = true;
     };
-  }, [allowed, load]);
+  }, [allowed, hasClub, load]);
 
   const savedMapping =
     (history.find((h) => h.kind === 'ROWS' && h.mapping)?.mapping as
@@ -91,7 +94,13 @@ function ImportarInner() {
         </Link>
       }
     >
-      {!allowed ? (
+      {platformModules === null ? (
+        <p className="muted">Cargando módulos…</p>
+      ) : !hasClub ? (
+        <Panel>
+          <p className="err-msg">La importación solo está disponible con el módulo Club.</p>
+        </Panel>
+      ) : !allowed ? (
         <Panel>
           <p className="err-msg">
             Necesitás los permisos “Migrar afiliados” y “Alta y edición de

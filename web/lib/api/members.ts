@@ -26,11 +26,6 @@ export type MemberDetail = {
 /** Alias usado por pase manual / selects. */
 export type MemberSummary = MemberDetail;
 
-export type CustomerSummary = Pick<
-  MemberDetail,
-  'id' | 'email' | 'name' | 'phone' | 'createdAt'
->;
-
 export type CustomerProductPurchase = {
   id: string;
   productName: string;
@@ -39,13 +34,6 @@ export type CustomerProductPurchase = {
   status: string;
   method: string;
   createdAt: string;
-};
-
-export type CreateCustomerInput = {
-  email: string;
-  name: string;
-  phone?: string;
-  password: string;
 };
 
 export type CreateMemberInput = {
@@ -109,24 +97,6 @@ export function listMembers(
 ): Promise<ListResult<MemberDetail>> {
   const qs = toSearchParams(input);
   return apiRequest<ListResult<MemberDetail>>(`/members${qs ? `?${qs}` : ''}`);
-}
-
-export function listCustomers(
-  input?: ListParams,
-): Promise<ListResult<CustomerSummary>> {
-  const qs = toSearchParams(input);
-  return apiRequest<ListResult<CustomerSummary>>(
-    `/customers${qs ? `?${qs}` : ''}`,
-  );
-}
-
-export function createCustomer(
-  input: CreateCustomerInput,
-): Promise<CustomerSummary> {
-  return apiRequest<CustomerSummary>('/customers', {
-    method: 'POST',
-    body: input,
-  });
 }
 
 export function listCustomerPurchases(

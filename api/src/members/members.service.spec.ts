@@ -1,23 +1,15 @@
 import { Prisma } from '@prisma/client';
 import { MembersService } from './members.service';
 
-describe('MembersService customer surface', () => {
-  it('selects and returns contact fields only, without Club data', async () => {
-    const memberFindMany = jest.fn().mockResolvedValue([
-      {
-        id: 'customer-1',
-        email: 'buyer@example.test',
-        name: 'Buyer',
-        phone: '123',
-        createdAt: new Date('2026-01-01T00:00:00Z'),
-      },
-    ]);
+describe('MembersService.list', () => {
+  it('does not search Club documents for E-commerce-only tenants', async () => {
+    const memberFindMany = jest.fn().mockResolvedValue([]);
     const service = new MembersService(
       {
         tenant: { findUnique: jest.fn().mockResolvedValue({ id: 'tenant-1' }) },
         member: {
           findMany: memberFindMany,
-          count: jest.fn().mockResolvedValue(1),
+          count: jest.fn().mockResolvedValue(0),
         },
         $transaction: jest.fn((operations: Promise<unknown>[]) =>
           Promise.all(operations),
@@ -29,25 +21,17 @@ describe('MembersService customer surface', () => {
       {} as never,
     );
 
-    await expect(service.listCustomers('tenant-1')).resolves.toMatchObject({
-      items: [
-        {
-          id: 'customer-1',
-          email: 'buyer@example.test',
-          name: 'Buyer',
-          phone: '123',
-        },
-      ],
-      total: 1,
-    });
+    await service.list('tenant-1', { q: 'search' }, false);
+
     expect(memberFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        select: {
-          id: true,
-          email: true,
-          name: true,
-          phone: true,
-          createdAt: true,
+        where: {
+          tenantId: 'tenant-1',
+          OR: [
+            { email: { contains: 'search', mode: 'insensitive' } },
+            { name: { contains: 'search', mode: 'insensitive' } },
+            { phone: { contains: 'search', mode: 'insensitive' } },
+          ],
         },
       }),
     );

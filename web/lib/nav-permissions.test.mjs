@@ -2,18 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { canAccessNavHref } from './nav-permissions.ts';
 
-test('ecommerce-only navigation hides Club modules and exposes Products', () => {
+test('ecommerce-only navigation exposes shared people and Products', () => {
   assert.equal(
-    canAccessNavHref('/dashboard/afiliados', null, 'ok', ['ecommerce']),
-    false,
-  );
-  assert.equal(
-    canAccessNavHref('/dashboard/clientes', ['members.read'], 'ok', ['ecommerce']),
+    canAccessNavHref('/dashboard/afiliados', ['members.read'], 'ok', ['ecommerce']),
     true,
   );
   assert.equal(
-    canAccessNavHref('/dashboard/clientes', ['members.read'], 'ok', ['club']),
-    false,
+    canAccessNavHref('/dashboard/afiliados', ['members.read'], 'ok', ['club']),
+    true,
   );
   assert.equal(
     canAccessNavHref('/dashboard/caja', null, 'ok', ['ecommerce']),

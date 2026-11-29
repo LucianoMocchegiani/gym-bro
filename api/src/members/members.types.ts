@@ -17,11 +17,6 @@ export type MemberDetail = {
   updatedAt: Date;
 };
 
-export type CustomerSummary = Pick<
-  MemberDetail,
-  'id' | 'email' | 'name' | 'phone' | 'createdAt'
->;
-
 export type CustomerProductPurchase = {
   id: string;
   productName: string;
