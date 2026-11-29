@@ -16,6 +16,84 @@ const price = new Intl.NumberFormat('es-AR', {
   maximumFractionDigits: 0,
 });
 
+export function ProductCatalogItems({
+  result,
+  cartOwner,
+  canPurchase,
+  checkoutHref,
+  onPageChange,
+  unavailableMessage,
+  showCartLink = true,
+}: {
+  result: ListResult<PublicProduct>;
+  cartOwner: string;
+  canPurchase: (product: PublicProduct) => boolean;
+  checkoutHref: string;
+  onPageChange: (page: number) => void;
+  unavailableMessage?: string;
+  showCartLink?: boolean;
+}) {
+  const cart = useMemberCart(cartOwner);
+  const [added, setAdded] = useState<string | null>(null);
+
+  return (
+    <>
+      <p className={styles.count}>{result.total} productos</p>
+      <div className={styles.grid}>
+        {result.items.map((product) => (
+          <article key={product.id} className={styles.card}>
+            {product.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                className={styles.image}
+                src={product.imageUrl}
+                alt={product.name}
+                loading="lazy"
+              />
+            ) : (
+              <div className={styles.placeholder} aria-hidden="true">
+                Sin imagen
+              </div>
+            )}
+            <div className={styles.detail}>
+              <h3>{product.name}</h3>
+              {product.description ? <p>{product.description}</p> : null}
+              <strong>{price.format(product.price)}</strong>
+              {canPurchase(product) ? (
+                <button
+                  type="button"
+                  className="mkt-btn-primary"
+                  onClick={() => {
+                    cart.add(productCartLine(product));
+                    setAdded(product.id);
+                  }}
+                >
+                  {cart.has('PRODUCT', product.id) ? 'Agregar otra unidad' : 'Agregar al carrito'}
+                </button>
+              ) : unavailableMessage ? (
+                <p className="muted small">{unavailableMessage}</p>
+              ) : null}
+            </div>
+          </article>
+        ))}
+      </div>
+      {showCartLink && cart.count ? (
+        <p className={styles.cartLink}>
+          {added ? 'Producto agregado. ' : ''}
+          <Link className="mkt-btn-primary" href={checkoutHref}>
+            Ver carrito ({cart.count})
+          </Link>
+        </p>
+      ) : null}
+      <ListPagination
+        page={result.page}
+        hasMore={result.hasMore}
+        onPageChange={onPageChange}
+      />
+    </>
+  );
+}
+
 export function PublicProductCatalog({
   result,
   slug,
@@ -27,8 +105,8 @@ export function PublicProductCatalog({
 }) {
   const router = useRouter();
   const { session } = useMemberSession(slug);
-  const cart = useMemberCart(session ? `${session.tenantId}:${session.memberId}` : `public:${slug}`);
-  const [added, setAdded] = useState<string | null>(null);
+  const cartOwner = session ? `${session.tenantId}:${session.memberId}` : `public:${slug}`;
+
   return (
     <section id="productos" className={styles.section}>
       <h2>Productos</h2>
@@ -37,58 +115,13 @@ export function PublicProductCatalog({
       ) : result.items.length === 0 ? (
         <p className={styles.muted}>Todavía no hay productos publicados.</p>
       ) : (
-        <>
-          <p className={styles.count}>{result.total} productos</p>
-          <div className={styles.grid}>
-            {result.items.map((product) => (
-              <article key={product.id} className={styles.card}>
-                {product.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    className={styles.image}
-                    src={product.imageUrl}
-                    alt={product.name}
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className={styles.placeholder} aria-hidden="true">
-                    Sin imagen
-                  </div>
-                )}
-                <div className={styles.detail}>
-                  <h3>{product.name}</h3>
-                  {product.description ? <p>{product.description}</p> : null}
-                  <strong>{price.format(product.price)}</strong>
-                  {onlineCheckout ? (
-                    <button
-                      type="button"
-                      className="mkt-btn-primary"
-                      onClick={() => {
-                        cart.add(productCartLine(product));
-                        setAdded(product.id);
-                      }}
-                    >
-                      Agregar al carrito
-                    </button>
-                  ) : null}
-                </div>
-              </article>
-            ))}
-          </div>
-          {onlineCheckout && cart.count ? (
-            <p className={styles.cartLink}>
-              {added ? 'Producto agregado. ' : ''}
-              <Link className="mkt-btn-primary" href="/comprar?cart=1">
-                Ver carrito ({cart.count})
-              </Link>
-            </p>
-          ) : null}
-          <ListPagination
-            page={result.page}
-            hasMore={result.hasMore}
-            onPageChange={(page) => router.push(`/?page=${page}#productos`)}
-          />
-        </>
+        <ProductCatalogItems
+          result={result}
+          cartOwner={cartOwner}
+          canPurchase={() => onlineCheckout}
+          checkoutHref="/comprar?cart=1"
+          onPageChange={(page) => router.push(`/?page=${page}#productos`)}
+        />
       )}
     </section>
   );

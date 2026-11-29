@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ListPagination } from '@/components/AdminList';
 import { PackPlanCard } from '@/components/marketing/PackPlanCard';
+import { ProductCatalogItems } from '@/components/gym-site/PublicProductCatalog';
 import { ApiClientError } from '@/lib/api/client';
 import type { ListResult } from '@/lib/api/list';
 import {
@@ -16,8 +16,7 @@ import {
   type PublicProduct,
   type StorePack,
 } from '@/lib/api/public-tenant-catalog';
-import { formatMoney } from '@/lib/cash-labels';
-import { packCartLine, productCartLine, useMemberCart } from '@/lib/member-cart';
+import { packCartLine, useMemberCart } from '@/lib/member-cart';
 import { useMemberArea } from './MemberArea';
 
 /** Tienda del socio: planes y productos para sumar al carrito. */
@@ -82,21 +81,6 @@ export function MemberStore() {
     );
   }
 
-  function productAction(product: PublicProduct) {
-    if (mpConnected !== true || product.price < 1) {
-      return <p className="muted small">El pago online no está disponible.</p>;
-    }
-    return (
-      <button
-        type="button"
-        className="mkt-btn-primary"
-        onClick={() => cart.add(productCartLine(product))}
-      >
-        {cart.has('PRODUCT', product.id) ? 'Agregar otra unidad' : 'Agregar al carrito'}
-      </button>
-    );
-  }
-
   return (
     <section className="mkt-inner mkt-section">
       <p className="eyebrow">Tienda</p>
@@ -141,30 +125,15 @@ export function MemberStore() {
           ) : products.items.length === 0 ? (
             <p className="muted">Todavía no hay productos publicados.</p>
           ) : (
-            <>
-              <p className="muted small">{products.total} productos</p>
-              <div className="mkt-plans">
-                {products.items.map((product) => (
-                  <article key={product.id} className="mkt-plan">
-                    {product.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={product.imageUrl} alt={product.name} loading="lazy" />
-                    ) : null}
-                    <h3>{product.name}</h3>
-                    {product.description ? <p>{product.description}</p> : null}
-                    <p>
-                      <strong>{formatMoney(product.price)}</strong>
-                    </p>
-                    {productAction(product)}
-                  </article>
-                ))}
-              </div>
-              <ListPagination
-                page={products.page}
-                hasMore={products.hasMore}
-                onPageChange={setProductPage}
-              />
-            </>
+            <ProductCatalogItems
+              result={products}
+              cartOwner={cartOwner}
+              canPurchase={(product) => mpConnected === true && product.price >= 1}
+              unavailableMessage="El pago online no está disponible."
+              checkoutHref="/portal/carrito"
+              onPageChange={setProductPage}
+              showCartLink={false}
+            />
           )}
         </>
       ) : null}
