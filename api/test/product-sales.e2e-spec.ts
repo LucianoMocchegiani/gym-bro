@@ -27,7 +27,7 @@ describeWithDatabase('product sales PostgreSQL integration', () => {
     const migration = await readFile(
       join(
         __dirname,
-        '../prisma/migrations/20261128120000_product_sales_payment_triggers/migration.sql',
+        '../prisma/migrations/20261201120000_fix_product_sale_payment_status_type/migration.sql',
       ),
       'utf8',
     );
@@ -51,7 +51,7 @@ describeWithDatabase('product sales PostgreSQL integration', () => {
       await tx.$executeRawUnsafe(`CREATE SCHEMA ${schema}`);
       await tx.$executeRawUnsafe(`SET LOCAL search_path TO ${schema}, public`);
       await tx.$executeRawUnsafe(
-        "CREATE TYPE payment_status AS ENUM ('PENDING', 'APPROVED', 'REJECTED')",
+        "CREATE TYPE \"PaymentStatus\" AS ENUM ('PENDING', 'APPROVED', 'REJECTED')",
       );
       await tx.$executeRawUnsafe(
         "CREATE TYPE product_sale_status AS ENUM ('RESERVED', 'SOLD', 'RELEASED')",
@@ -60,7 +60,7 @@ describeWithDatabase('product sales PostgreSQL integration', () => {
         'CREATE TABLE transactions (id uuid PRIMARY KEY, recorded_by_staff_id uuid)',
       );
       await tx.$executeRawUnsafe(
-        'CREATE TABLE transaction_items (id uuid PRIMARY KEY, tenant_id uuid, transaction_id uuid, status payment_status)',
+        'CREATE TABLE transaction_items (id uuid PRIMARY KEY, tenant_id uuid, transaction_id uuid, status "PaymentStatus")',
       );
       await tx.$executeRawUnsafe(
         'CREATE TABLE products (id uuid PRIMARY KEY, tenant_id uuid, name text, active boolean, stock_quantity integer, updated_at timestamptz)',
