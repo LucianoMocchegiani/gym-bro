@@ -69,10 +69,11 @@ export class CreateCustomerDto {
   @MaxLength(40)
   phone?: string;
 
+  @IsOptional()
   @IsString()
   @MinLength(8)
   @MaxLength(128)
-  password!: string;
+  password?: string;
 }
 
 /**

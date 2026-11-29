@@ -45,7 +45,7 @@ export type CreateCustomerInput = {
   email: string;
   name: string;
   phone?: string;
-  password: string;
+  password?: string;
 };
 
 export type CreateMemberInput = {

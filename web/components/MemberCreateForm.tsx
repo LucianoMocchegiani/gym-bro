@@ -2,19 +2,21 @@
 
 import { FormEvent, useState } from 'react';
 import { ApiClientError } from '@/lib/api/client';
-import { createMember } from '@/lib/api/members';
-import type { MemberDetail } from '@/lib/api/members';
+import { createCustomer, createMember } from '@/lib/api/members';
+import type { CustomerSummary, MemberDetail } from '@/lib/api/members';
 import { ImageUpload, uploadImageToApi } from '@/components/ImageUpload';
 
 /**
- * Formulario de alta de afiliado (CU-AFI-001), usable en modal.
+ * Formulario compartido de alta para afiliados y clientes, usable en modal.
  */
 export function MemberCreateForm({
   onSuccess,
   onCancel,
+  mode = 'member',
 }: {
-  onSuccess: (created: MemberDetail) => void;
+  onSuccess: (created: MemberDetail | CustomerSummary) => void;
   onCancel?: () => void;
+  mode?: 'member' | 'customer';
 }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -46,20 +48,25 @@ export function MemberCreateForm({
           );
         }
       }
-      const created = await createMember({
+      const input = {
         name: name.trim(),
         email: email.trim(),
         password: password || undefined,
         phone: phone.trim() || undefined,
-        document: document.trim() || undefined,
-        imageUrl: finalImageUrl ?? undefined,
-      });
+      };
+      const created = mode === 'customer'
+        ? await createCustomer(input)
+        : await createMember({
+            ...input,
+            document: document.trim() || undefined,
+            imageUrl: finalImageUrl ?? undefined,
+          });
       onSuccess(created);
     } catch (err) {
       setError(
         err instanceof ApiClientError
           ? err.message
-          : 'No se pudo crear el afiliado',
+          : `No se pudo crear el ${mode === 'customer' ? 'cliente' : 'afiliado'}`,
       );
     } finally {
       setBusy(false);
@@ -87,7 +94,7 @@ export function MemberCreateForm({
         />
       </label>
       <label>
-        Password inicial (opcional)
+        Contraseña inicial (opcional)
         <input
           type="password"
           value={password}
@@ -104,21 +111,24 @@ export function MemberCreateForm({
         Teléfono
         <input value={phone} onChange={(e) => setPhone(e.target.value)} />
       </label>
-      <label>
-        Documento
-        <input
-          value={document}
-          onChange={(e) => setDocument(e.target.value)}
-        />
-      </label>
-      <ImageUpload
-        value={imageUrl}
-        onFileSelect={setImageFile}
-        onClear={() => { setImageUrl(null); setImageFile(null); }}
-        label="Foto de perfil"
-      />
-
-      {imageWarning ? <p className="warn">{imageWarning}</p> : null}
+      {mode === 'member' ? (
+        <>
+          <label>
+            Documento
+            <input
+              value={document}
+              onChange={(e) => setDocument(e.target.value)}
+            />
+          </label>
+          <ImageUpload
+            value={imageUrl}
+            onFileSelect={setImageFile}
+            onClear={() => { setImageUrl(null); setImageFile(null); }}
+            label="Foto de perfil"
+          />
+          {imageWarning ? <p className="warn">{imageWarning}</p> : null}
+        </>
+      ) : null}
       {error ? <p className="error">{error}</p> : null}
 
       <div className="admin-modal-actions">
@@ -133,7 +143,7 @@ export function MemberCreateForm({
           </button>
         ) : null}
         <button type="submit" className="btn" disabled={busy}>
-          {busy ? 'Guardando…' : 'Crear afiliado'}
+          {busy ? 'Guardando…' : `Crear ${mode === 'customer' ? 'cliente' : 'afiliado'}`}
         </button>
       </div>
     </form>
