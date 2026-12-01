@@ -26,6 +26,8 @@ export type StorePack = {
   components: StorePackComponent[];
 };
 
+export type PublicProductCategory = { code: string; name: string };
+
 export type PublicProduct = {
   id: string;
   name: string;
@@ -57,12 +59,25 @@ export function fetchPublicTenantCatalog(
   );
 }
 
+export function fetchPublicProductCategories(
+  slug: string,
+): Promise<PublicProductCategory[] | null> {
+  return fetchPublicApi<PublicProductCategory[]>(
+    `/public/tenants/by-slug/${encodeURIComponent(slug)}/products/categories`,
+    0,
+  );
+}
+
 export function fetchPublicProducts(
   slug: string,
   page: number,
+  filters: { q?: string; categoryCode?: string } = {},
 ): Promise<ListResult<PublicProduct> | null> {
+  const query = new URLSearchParams({ page: String(page) });
+  if (filters.q) query.set('q', filters.q);
+  if (filters.categoryCode) query.set('categoryCode', filters.categoryCode);
   return fetchPublicApi<ListResult<PublicProduct>>(
-    `/public/tenants/by-slug/${encodeURIComponent(slug)}/products?page=${page}`,
+    `/public/tenants/by-slug/${encodeURIComponent(slug)}/products?${query}`,
     0,
   );
 }

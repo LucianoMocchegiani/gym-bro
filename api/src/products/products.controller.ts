@@ -22,8 +22,10 @@ import { CurrentTenant } from '../tenant/decorators/current-tenant.decorator';
 import { RequirePlatformModule } from '../tenant/decorators/require-platform-module.decorator';
 import { RequireTenantAuth } from '../tenant/decorators/require-tenant-auth.decorator';
 import {
+  CreateProductAttributeDefinitionDto,
   CreateProductDto,
   CreateStockAdjustmentDto,
+  ListProductAttributeDefinitionsQueryDto,
   ListProductsQueryDto,
   UpdateProductDto,
 } from './dto/product.dto';
@@ -34,6 +36,30 @@ import { ProductsService } from './products.service';
 @RequirePlatformModule('ecommerce')
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}
+
+  @Get('categories')
+  @RequirePermission('products.read')
+  categories() {
+    return this.products.listCategories();
+  }
+
+  @Get('attribute-definitions')
+  @RequirePermission('products.read')
+  attributeDefinitions(
+    @CurrentTenant() tenantId: string,
+    @Query() query: ListProductAttributeDefinitionsQueryDto,
+  ) {
+    return this.products.listAttributeDefinitions(tenantId, query);
+  }
+
+  @Post('attribute-definitions')
+  @RequirePermission('products.write')
+  createAttributeDefinition(
+    @CurrentTenant() tenantId: string,
+    @Body() dto: CreateProductAttributeDefinitionDto,
+  ) {
+    return this.products.createAttributeDefinition(tenantId, dto);
+  }
 
   @Get()
   @RequirePermission('products.read')
