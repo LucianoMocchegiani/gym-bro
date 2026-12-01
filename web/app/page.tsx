@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { GymLandingPage } from '@/components/gym-site/GymLandingPage';
 import { LandingPage } from '@/components/marketing/LandingPage';
 import {
+  fetchPublicProductCategories,
   fetchPublicProducts,
   fetchPublicTenantCatalog,
 } from '@/lib/api/public-tenant-catalog';
@@ -87,7 +88,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string | string[] }>;
+  searchParams: Promise<{
+    page?: string | string[];
+    q?: string | string[];
+    categoryCode?: string | string[];
+  }>;
 }) {
   const slug = await hostSlug();
   if (!slug) {
@@ -97,14 +102,33 @@ export default async function RootPage({
   if (!catalog) {
     notFound();
   }
-  const pageParam = (await searchParams).page;
+  const params = await searchParams;
+  const pageParam = params.page;
   const parsedPage =
     typeof pageParam === 'string' && /^[1-9]\d*$/.test(pageParam)
       ? Number(pageParam)
       : 1;
   const page = Number.isSafeInteger(parsedPage) ? parsedPage : 1;
+  const query = typeof params.q === 'string' ? params.q.slice(0, 200).trim() : '';
+  const requestedCategory =
+    typeof params.categoryCode === 'string' ? params.categoryCode : '';
+  const categories = catalog.hasProducts
+    ? await fetchPublicProductCategories(slug)
+    : [];
+  const categoryCode =
+    categories?.some(({ code }) => code === requestedCategory)
+      ? requestedCategory
+      : '';
   const products = catalog.hasProducts
-    ? await fetchPublicProducts(slug, page)
+    ? await fetchPublicProducts(slug, page, { q: query, categoryCode })
     : null;
-  return <GymLandingPage catalog={catalog} products={products} />;
+  return (
+    <GymLandingPage
+      catalog={catalog}
+      products={products}
+      productCategories={categories ?? []}
+      productQuery={query}
+      productCategoryCode={categoryCode}
+    />
+  );
 }

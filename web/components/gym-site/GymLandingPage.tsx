@@ -8,6 +8,7 @@ import { PackPlanCard } from '@/components/marketing/PackPlanCard';
 import {
   storePackItems,
   type PublicProduct,
+  type PublicProductCategory,
   type PublicTenantCatalog,
 } from '@/lib/api/public-tenant-catalog';
 import type { ListResult } from '@/lib/api/list';
@@ -50,9 +51,15 @@ function SliderSection({ slider, position, packIds, onlineCheckout }: { slider: 
 export function GymLandingPage({
   catalog,
   products,
+  productCategories,
+  productQuery,
+  productCategoryCode,
 }: {
   catalog: PublicTenantCatalog;
   products: ListResult<PublicProduct> | null;
+  productCategories: PublicProductCategory[];
+  productQuery: string;
+  productCategoryCode: string;
 }) {
   const { tenant, packs, onlineCheckout, site, hasPlans, hasProducts } = catalog;
   const packIds = new Set(packs.map((p) => p.id));
@@ -102,8 +109,11 @@ export function GymLandingPage({
       {hasProducts ? (
         <PublicProductCatalog
           result={products}
+          categories={productCategories}
           slug={tenant.slug}
           onlineCheckout={onlineCheckout}
+          query={productQuery}
+          categoryCode={productCategoryCode}
         />
       ) : null}
     </GymSiteShell>

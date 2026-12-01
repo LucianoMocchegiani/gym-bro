@@ -1,30 +1,31 @@
-'use client';
+"use client";
 
-import { Suspense, useEffect, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   DataTable,
   ListToolbar,
   listCountDescription,
-} from '@/components/AdminList';
-import { AdminModal } from '@/components/AdminModal';
-import { AdminShell } from '@/components/AdminShell';
-import { DeleteRowButton } from '@/components/DeleteRowButton';
-import { ProductForm } from '@/components/products/ProductForm';
-import { ProductStockPanel } from '@/components/products/ProductStockPanel';
-import { RequireStaff } from '@/components/RequireStaff';
-import { IconEdit, RowActions, RowIconButton } from '@/components/RowActions';
-import { PageSkeleton } from '@/components/Skeleton';
-import { ApiClientError } from '@/lib/api/client';
+} from "@/components/AdminList";
+import { AdminModal } from "@/components/AdminModal";
+import { AdminShell } from "@/components/AdminShell";
+import { DeleteRowButton } from "@/components/DeleteRowButton";
+import { ProductAttributeDefinitionForm } from "@/components/products/ProductAttributeDefinitionForm";
+import { ProductForm } from "@/components/products/ProductForm";
+import { ProductStockPanel } from "@/components/products/ProductStockPanel";
+import { RequireStaff } from "@/components/RequireStaff";
+import { IconEdit, RowActions, RowIconButton } from "@/components/RowActions";
+import { PageSkeleton } from "@/components/Skeleton";
+import { ApiClientError } from "@/lib/api/client";
 import {
   deleteProduct,
   getProduct,
   listProducts,
   type ProductDetail,
-} from '@/lib/api/products';
-import { formatMoney } from '@/lib/cash-labels';
-import { useAuth } from '@/lib/auth/AuthProvider';
-import { hasAllPermissions } from '@/lib/nav-permissions';
+} from "@/lib/api/products";
+import { formatMoney } from "@/lib/cash-labels";
+import { useAuth } from "@/lib/auth/AuthProvider";
+import { hasAllPermissions } from "@/lib/nav-permissions";
 
 const PAGE_SIZE = 20;
 
@@ -41,13 +42,16 @@ export default function ProductosPage() {
 function ProductosInner() {
   const router = useRouter();
   const params = useSearchParams();
-  const editId = params.get('editar');
-  const stockId = params.get('stock');
+  const editId = params.get("editar");
+  const stockId = params.get("stock");
   const selectedId = editId || stockId;
-  const createOpen = params.get('nuevo') === '1';
+  const createOpen = params.get("nuevo") === "1";
   const { session } = useAuth();
-  const canWrite = hasAllPermissions(session?.permissionCodes, ['products.write']);
-  const [query, setQuery] = useState('');
+  const canWrite = hasAllPermissions(session?.permissionCodes, [
+    "products.write",
+  ]);
+  const [query, setQuery] = useState("");
+  const [attributesOpen, setAttributesOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState<ProductDetail[]>([]);
   const [selectionResult, setSelectionResult] = useState<{
@@ -85,7 +89,7 @@ function ProductosInner() {
         setError(
           err instanceof ApiClientError
             ? err.message
-            : 'No se pudieron cargar los productos.',
+            : "No se pudieron cargar los productos.",
         );
       })
       .finally(() => {
@@ -110,7 +114,7 @@ function ProductosInner() {
             error:
               err instanceof ApiClientError
                 ? err.message
-                : 'No se pudo cargar el producto.',
+                : "No se pudo cargar el producto.",
           });
         }
       });
@@ -127,7 +131,7 @@ function ProductosInner() {
   function go(search: string) {
     setFlash(null);
     router.replace(
-      search ? `/dashboard/productos?${search}` : '/dashboard/productos',
+      search ? `/dashboard/productos?${search}` : "/dashboard/productos",
       { scroll: false },
     );
   }
@@ -138,9 +142,18 @@ function ProductosInner() {
       subtitle="Catálogo y existencias de tu organización."
       actions={
         canWrite ? (
-          <button type="button" className="btn" onClick={() => go('nuevo=1')}>
-            + Nuevo producto
-          </button>
+          <>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => setAttributesOpen(true)}
+            >
+              Atributos
+            </button>
+            <button type="button" className="btn" onClick={() => go("nuevo=1")}>
+              + Nuevo producto
+            </button>
+          </>
         ) : null
       }
     >
@@ -160,7 +173,7 @@ function ProductosInner() {
         </label>
       </ListToolbar>
       <DataTable
-        description={listCountDescription(total, page, 'producto', 'productos')}
+        description={listCountDescription(total, page, "producto", "productos")}
         loading={loading}
         error={error}
         isEmpty={rows.length === 0}
@@ -186,7 +199,7 @@ function ProductosInner() {
             <td>{product.name}</td>
             <td>{formatMoney(product.price)}</td>
             <td>{product.stockQuantity}</td>
-            <td>{product.active ? 'Activo' : 'Archivado'}</td>
+            <td>{product.active ? "Activo" : "Archivado"}</td>
             <td>
               <RowActions>
                 {canWrite ? (
@@ -223,22 +236,22 @@ function ProductosInner() {
       </DataTable>
       <AdminModal
         open={createOpen && canWrite}
-        onClose={() => go('')}
+        onClose={() => go("")}
         title="Nuevo producto"
         description="Los productos se crean con stock inicial en cero."
         size="comfortable"
       >
         <ProductForm
           onSuccess={() => {
-            go('');
+            go("");
             reload();
           }}
-          onCancel={() => go('')}
+          onCancel={() => go("")}
         />
       </AdminModal>
       <AdminModal
         open={Boolean(editId && canWrite)}
-        onClose={() => go('')}
+        onClose={() => go("")}
         title="Editar producto"
         size="comfortable"
       >
@@ -251,16 +264,31 @@ function ProductosInner() {
             key={editId}
             product={selectedProduct}
             onSuccess={() => {
-              go('');
+              go("");
               reload();
             }}
-            onCancel={() => go('')}
+            onCancel={() => go("")}
           />
         ) : null}
       </AdminModal>
       <AdminModal
+        open={attributesOpen && canWrite}
+        onClose={() => setAttributesOpen(false)}
+        title="Atributos de productos"
+        description="Definí campos generales o específicos por rubro."
+        size="comfortable"
+      >
+        <ProductAttributeDefinitionForm
+          onSuccess={() => {
+            setAttributesOpen(false);
+            setFlash("Se creó el atributo.");
+          }}
+          onCancel={() => setAttributesOpen(false)}
+        />
+      </AdminModal>
+      <AdminModal
         open={Boolean(stockId)}
-        onClose={() => go('')}
+        onClose={() => go("")}
         title="Existencias"
         size="wide"
       >

@@ -5,7 +5,7 @@ import {
   Param,
   Query,
 } from '@nestjs/common';
-import { ListQueryDto } from '../common/list';
+import { ListPublicProductsQueryDto } from '../products/dto/product.dto';
 import { PublicProductsService } from '../products/public-products.service';
 import { MercadoPagoAccountService } from '../payment/mercadopago-account.service';
 import { PackLandingVisibilityService } from '../packs/pack-landing-visibility.service';
@@ -62,10 +62,20 @@ export class PublicTenantCatalogController {
     };
   }
 
+  @Get('by-slug/:slug/products/categories')
+  async listProductCategories(@Param('slug') slug: string) {
+    const tenant = await this.tenants.findPublicBySlug(slug);
+    const modules = await this.plans.getTenantModules(tenant.id);
+    if (!modules.includes('ecommerce')) {
+      throw new NotFoundException('Product catalog is unavailable');
+    }
+    return this.products.listCategories(tenant.id);
+  }
+
   @Get('by-slug/:slug/products')
   async listProducts(
     @Param('slug') slug: string,
-    @Query() query: ListQueryDto,
+    @Query() query: ListPublicProductsQueryDto,
   ) {
     const tenant = await this.tenants.findPublicBySlug(slug);
     const modules = await this.plans.getTenantModules(tenant.id);

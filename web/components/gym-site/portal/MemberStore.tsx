@@ -10,10 +10,14 @@ import {
   getMyGymMpConnected,
   listMyStorePacks,
 } from '@/lib/api/member-portal';
-import { listPublicStoreProducts } from '@/lib/api/member-store';
+import {
+  listPublicStoreProductCategories,
+  listPublicStoreProducts,
+} from '@/lib/api/member-store';
 import {
   storePackItems,
   type PublicProduct,
+  type PublicProductCategory,
   type StorePack,
 } from '@/lib/api/public-tenant-catalog';
 import { packCartLine, useMemberCart } from '@/lib/member-cart';
@@ -25,9 +29,26 @@ export function MemberStore() {
   const cart = useMemberCart(cartOwner);
   const [packs, setPacks] = useState<StorePack[] | null>(null);
   const [products, setProducts] = useState<ListResult<PublicProduct> | null>(null);
+  const [productCategories, setProductCategories] = useState<PublicProductCategory[]>([]);
   const [productPage, setProductPage] = useState(1);
+  const [productQuery, setProductQuery] = useState('');
+  const [productCategoryCode, setProductCategoryCode] = useState('');
   const [mpConnected, setMpConnected] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (hasProducts) {
+      void listPublicStoreProductCategories(slug).then((categories) => {
+        if (!cancelled) setProductCategories(categories);
+      }).catch(() => {
+        if (!cancelled) setProductCategories([]);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [hasProducts, slug]);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,7 +57,12 @@ export function MemberStore() {
         const [connected, storePacks, storeProducts] = await Promise.all([
           getMyGymMpConnected(),
           hasPlans ? listMyStorePacks() : Promise.resolve([]),
-          hasProducts ? listPublicStoreProducts(slug, productPage) : Promise.resolve(null),
+          hasProducts
+            ? listPublicStoreProducts(slug, productPage, {
+                q: productQuery,
+                categoryCode: productCategoryCode,
+              })
+            : Promise.resolve(null),
         ]);
         if (!cancelled) {
           setPacks(storePacks);
@@ -57,7 +83,7 @@ export function MemberStore() {
     return () => {
       cancelled = true;
     };
-  }, [hasPlans, hasProducts, productPage, slug]);
+  }, [hasPlans, hasProducts, productPage, productQuery, productCategoryCode, slug]);
 
   function packAction(pack: StorePack) {
     if (mpConnected !== true || pack.price < 1) {
@@ -122,16 +148,22 @@ export function MemberStore() {
           <h3>Productos</h3>
           {!products ? (
             error ? null : <p className="muted">Cargando productos…</p>
-          ) : products.items.length === 0 ? (
-            <p className="muted">Todavía no hay productos publicados.</p>
           ) : (
             <ProductCatalogItems
               result={products}
+              categories={productCategories}
+              query={productQuery}
+              categoryCode={productCategoryCode}
               cartOwner={cartOwner}
               canPurchase={(product) => mpConnected === true && product.price >= 1}
               unavailableMessage="El pago online no está disponible."
               checkoutHref="/portal/carrito"
               onPageChange={setProductPage}
+              onFilterChange={(query, categoryCode) => {
+                setProductPage(1);
+                setProductQuery(query);
+                setProductCategoryCode(categoryCode);
+              }}
               showCartLink={false}
             />
           )}
