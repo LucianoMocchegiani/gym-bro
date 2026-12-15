@@ -134,6 +134,11 @@ services:
       - "traefik.http.routers.faciliter-web.rule=Host(`faciliter.xyz`) || Host(`www.faciliter.xyz`) || Host(`admin.faciliter.xyz`)"
       - traefik.http.routers.faciliter-web.entrypoints=websecure
       - traefik.http.routers.faciliter-web.tls.certresolver=letsencrypt
+      - 'traefik.http.routers.faciliter-slugs.rule=HostRegexp(`^[a-z0-9-]+\.faciliter\.xyz$`) && !Host(`api.faciliter.xyz`) && !Host(`chat.faciliter.xyz`) && !Host(`mcp.faciliter.xyz`) && !Host(`login.faciliter.xyz`) && !Host(`agent-runtime.faciliter.xyz`)'
+      - traefik.http.routers.faciliter-slugs.entrypoints=websecure
+      - traefik.http.routers.faciliter-slugs.priority=1
+      - traefik.http.routers.faciliter-slugs.tls.certresolver=letsencrypt
+      - traefik.http.routers.faciliter-slugs.service=faciliter-web
       - traefik.http.services.faciliter-web.loadbalancer.server.port=3000
 
   auth-proxy:
