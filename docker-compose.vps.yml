@@ -7,7 +7,8 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: gymbro
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Definí POSTGRES_PASSWORD en el .env del despliegue}"
+      # Required only when initializing a new Postgres volume; existing volumes retain their DB credentials.
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-}"
       POSTGRES_DB: gymbro
     ports:
       - "127.0.0.1:5433:5432"
@@ -41,11 +42,11 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3001
-      CORS_ORIGIN: "${API_CORS_ORIGIN:-https://faciliter.xyz}"
-      CORS_APP_DOMAIN: "${API_CORS_APP_DOMAIN:-faciliter.xyz}"
+      CORS_ORIGIN: "${CORS_ORIGIN:-https://faciliter.xyz}"
+      CORS_APP_DOMAIN: "${CORS_APP_DOMAIN:-faciliter.xyz}"
       COOKIE_PARENT_DOMAIN: "${COOKIE_PARENT_DOMAIN:-}"
-      DATABASE_URL: "postgresql://gymbro:${POSTGRES_PASSWORD:?Definí POSTGRES_PASSWORD en el .env del despliegue}@postgres:5432/gymbro?schema=public"
-      REDIS_URL: redis://redis:6379
+      DATABASE_URL: "${DATABASE_URL:?Definí DATABASE_URL en el .env del despliegue}"
+      REDIS_URL: "${REDIS_URL:-redis://redis:6379}"
       JWT_ACCESS_SECRET: "${JWT_ACCESS_SECRET:?Definí JWT_ACCESS_SECRET en el .env del despliegue}"
       JWT_ACCESS_TTL_SECONDS: "${JWT_ACCESS_TTL_SECONDS:-900}"
       JWT_REFRESH_TTL_SECONDS: "${JWT_REFRESH_TTL_SECONDS:-1209600}"
@@ -65,7 +66,7 @@ services:
       MP_OAUTH_CLIENT_SECRET: "${MP_OAUTH_CLIENT_SECRET:-}"
       MP_OAUTH_REDIRECT_URI: "${MP_OAUTH_REDIRECT_URI:-}"
       MP_OAUTH_PKCE: "${MP_OAUTH_PKCE:-true}"
-      AUTH_PROXY_URL: http://auth-proxy:3003
+      AUTH_PROXY_URL: "${AUTH_PROXY_URL:-http://auth-proxy:3003}"
       KUATIA_ISSUER_BASE_URL: "${KUATIA_ISSUER_BASE_URL:-https://issuer.kuatia.xyz}"
       KUATIA_VERIFIER_BASE_URL: "${KUATIA_VERIFIER_BASE_URL:-https://verifier.kuatia.xyz}"
       KUATIA_ISSUER_API_KEY: "${KUATIA_ISSUER_API_KEY:-}"
@@ -83,7 +84,7 @@ services:
       RESEND_API_KEY: "${RESEND_API_KEY:-}"
       MAIL_FROM: "${MAIL_FROM:-}"
     ports:
-      - "3001:3001"
+      - "127.0.0.1:3001:3001"
     depends_on:
       postgres:
         condition: service_healthy
@@ -99,6 +100,12 @@ services:
       timeout: 5s
       retries: 10
       start_period: 45s
+    labels:
+      - traefik.enable=true
+      - "traefik.http.routers.faciliter-api.rule=Host(`api.faciliter.xyz`)"
+      - traefik.http.routers.faciliter-api.entrypoints=websecure
+      - traefik.http.routers.faciliter-api.tls.certresolver=letsencrypt
+      - traefik.http.services.faciliter-api.loadbalancer.server.port=3001
 
   web:
     image: ghcr.io/lucianomocchegiani/gym-bro-web:${IMAGE_TAG:-latest}
@@ -108,7 +115,7 @@ services:
       NODE_ENV: production
       API_INTERNAL_URL: http://api:3001
     ports:
-      - "3002:3000"
+      - "127.0.0.1:3002:3000"
     depends_on:
       api:
         condition: service_healthy
@@ -122,6 +129,12 @@ services:
       timeout: 5s
       retries: 10
       start_period: 20s
+    labels:
+      - traefik.enable=true
+      - "traefik.http.routers.faciliter-web.rule=Host(`faciliter.xyz`) || Host(`www.faciliter.xyz`) || Host(`admin.faciliter.xyz`)"
+      - traefik.http.routers.faciliter-web.entrypoints=websecure
+      - traefik.http.routers.faciliter-web.tls.certresolver=letsencrypt
+      - traefik.http.services.faciliter-web.loadbalancer.server.port=3000
 
   auth-proxy:
     image: ghcr.io/lucianomocchegiani/gym-bro-auth-proxy:${IMAGE_TAG:-latest}
@@ -129,13 +142,13 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      CLIENT_ID: "${AUTH_PROXY_CLIENT_ID:?Definí AUTH_PROXY_CLIENT_ID en el .env del despliegue}"
-      CLIENT_SECRET: "${AUTH_PROXY_CLIENT_SECRET:?Definí AUTH_PROXY_CLIENT_SECRET en el .env del despliegue}"
-      BASE_URL: "${AUTH_PROXY_BASE_URL:-https://login.faciliter.xyz}"
+      CLIENT_ID: "${CLIENT_ID:?Definí CLIENT_ID en el .env del despliegue}"
+      CLIENT_SECRET: "${CLIENT_SECRET:?Definí CLIENT_SECRET en el .env del despliegue}"
+      BASE_URL: "${BASE_URL:-https://login.faciliter.xyz}"
       PORT: 3003
       RETURN_TO_ALLOWED_FQDNS: "${RETURN_TO_ALLOWED_FQDNS:-faciliter.xyz}"
     ports:
-      - "3003:3003"
+      - "127.0.0.1:3003:3003"
     depends_on:
       api:
         condition: service_healthy
@@ -149,6 +162,12 @@ services:
       timeout: 5s
       retries: 10
       start_period: 15s
+    labels:
+      - traefik.enable=true
+      - "traefik.http.routers.faciliter-login.rule=Host(`login.faciliter.xyz`)"
+      - traefik.http.routers.faciliter-login.entrypoints=websecure
+      - traefik.http.routers.faciliter-login.tls.certresolver=letsencrypt
+      - traefik.http.services.faciliter-login.loadbalancer.server.port=3003
 
   mcp:
     image: ghcr.io/lucianomocchegiani/gym-bro-mcp:${IMAGE_TAG:-latest}
