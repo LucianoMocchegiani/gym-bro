@@ -196,7 +196,10 @@ function ProductosInner() {
       >
         {rows.map((product) => (
           <tr key={product.id}>
-            <td>{product.name}</td>
+            <td>
+              {product.name}
+              <div className="muted small">ID: {product.id}</div>
+            </td>
             <td>{formatMoney(product.price)}</td>
             <td>{product.stockQuantity}</td>
             <td>{product.active ? "Activo" : "Archivado"}</td>

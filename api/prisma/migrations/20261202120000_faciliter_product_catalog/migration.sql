@@ -19,9 +19,7 @@ INSERT INTO faciliter_product_categories (code, name, sort_order) VALUES
 
 ALTER TABLE products
   ADD COLUMN category_code varchar(48),
-  ADD COLUMN sku varchar(64),
   ADD COLUMN brand varchar(120),
-  ADD COLUMN model varchar(120),
   ADD COLUMN gtin varchar(14),
   ADD COLUMN weight_grams integer,
   ADD COLUMN length_mm integer,
@@ -38,9 +36,6 @@ ALTER TABLE products
   ADD CONSTRAINT products_gtin_format CHECK (
     gtin IS NULL OR gtin ~ '^([0-9]{8}|[0-9]{12,14})$'
   );
-CREATE UNIQUE INDEX products_tenant_sku_unique
-  ON products (tenant_id, lower(sku)) WHERE sku IS NOT NULL;
-
 CREATE TABLE product_attribute_definitions (
   id uuid PRIMARY KEY,
   tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,

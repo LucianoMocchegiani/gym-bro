@@ -74,9 +74,9 @@ Los códigos son propios de Faciliter. La categoría no determina una única cat
 Mantener los campos actuales y agregar solo lo reutilizable entre rubros/canales:
 
 - `category_code`, código estable de categoría propia; obligatorio al crear productos nuevos y nullable para clasificar manualmente los existentes.
-- `sku`, opcional y único sin distinguir mayúsculas dentro del tenant; se normaliza a mayúsculas.
 - `gtin`, opcional como texto para conservar ceros iniciales; validar longitudes 8, 12, 13 o 14 y dígitos. No se valida el dígito de control en esta etapa.
-- `brand` y `model`, opcionales.
+- `brand`, opcional; no agregar `model` porque suele formar parte del nombre del producto.
+- No agregar SKU: se reutiliza el UUID existente como identificador del producto y se muestra en la administración.
 - `weight_grams`, `length_mm`, `width_mm` y `height_mm`, opcionales. Las tres dimensiones se completan juntas; el peso puede cargarse independientemente.
 
 Se eligieron gramos y milímetros para expresar peso y dimensiones enteros, sin conversión en la API. No convertir color/talle en columnas generales por defecto. Variantes quedan fuera del alcance actual.
@@ -142,7 +142,7 @@ Incluir estrategia de reintento y estados visibles para errores. Definir explíc
 
 ### Etapa 1 — Fundación del catálogo
 
-Cerrar e implementar el esquema: categorías, campos generales, atributos y tratamiento del producto existente. La migración local `api/prisma/migrations/20261202120000_faciliter_product_catalog/` agrega la lista global de categorías, campos de catálogo y tablas de definición/valores; no clasifica automáticamente los productos previos. La API expone categorías y definiciones por tenant, y la UI de productos permite clasificar productos, mantener los campos generales y crear/cargar atributos. La validación de atributos, dimensiones y SKU se mantiene en los límites del backend. La migración se ejecutó únicamente en un schema temporal local: preservó el producto previo sin categoría, creó las 11 categorías, rechazó dimensiones parciales y SKU duplicados ignorando mayúsculas. La etapa incluye también un buscador por nombre/descripción y filtro de categoría compartidos por el catálogo público y la tienda del portal; las opciones de categoría se limitan a las presentes en productos activos del tenant, y la búsqueda/filtro se aplican en el backend antes de paginar. No hacer todavía OAuth ni publicación; no aplicar esta migración en la base de la aplicación o producción antes de validar.
+Cerrar e implementar el esquema: categorías, campos generales, atributos y tratamiento del producto existente. La migración local `api/prisma/migrations/20261202120000_faciliter_product_catalog/` agrega la lista global de categorías, campos de catálogo y tablas de definición/valores; no clasifica automáticamente los productos previos. La API expone categorías y definiciones por tenant, y la UI de productos permite clasificar productos, mantener los campos generales y crear/cargar atributos. La validación de atributos y dimensiones se mantiene en los límites del backend. La migración se ejecutó únicamente en un schema temporal local: preservó el producto previo sin categoría, creó las 11 categorías y rechazó dimensiones parciales. La etapa incluye también un buscador por nombre/descripción y filtro de categoría compartidos por el catálogo público y la tienda del portal; las opciones de categoría se limitan a las presentes en productos activos del tenant, y la búsqueda/filtro se aplican en el backend antes de paginar. La administración muestra el UUID existente del producto; no se agregan SKU ni modelo. No hacer todavía OAuth ni publicación; no aplicar esta migración en la base de la aplicación o producción antes de validar.
 
 ### Etapa 2 — Conexión con Mercado Libre
 
@@ -173,7 +173,7 @@ A confirmar durante el desglose técnico de cada etapa:
 
 ## Riesgos y decisiones por cerrar antes de cada etapa
 
-1. La etapa 1 concreta SKU opcional único por tenant, GTIN texto con longitudes válidas, marca/modelo opcionales y medidas en gramos/milímetros; el precio existente sigue siendo entero en ARS. Revisar moneda y reglas de precio cuando se diseñe la publicación.
+1. La etapa 1 usa el UUID existente como identificador administrativo y no agrega SKU ni modelo; incluye GTIN opcional, marca opcional y medidas en gramos/milímetros. El precio existente sigue siendo entero en ARS. Revisar moneda y reglas de precio cuando se diseñe la publicación.
 2. Categorías fijadas como lista global con códigos estables; el producto de prueba existente queda sin categoría hasta clasificarlo manualmente.
 3. Atributos propios definidos por tenant con alcance global/categoría y tipos texto, número o booleano; sin opciones enumeradas y sin edición/borrado de definiciones en esta etapa.
 4. Diseñar y verificar operaciones de inventario para ventas externas, idempotencia, concurrencia, cancelaciones y devoluciones; no crear ventas/caja falsas.

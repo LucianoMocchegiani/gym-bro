@@ -20,9 +20,7 @@ export type ProductDetail = {
   description: string | null;
   price: number;
   imageUrl: string | null;
-  sku: string | null;
   brand: string | null;
-  model: string | null;
   gtin: string | null;
   weightGrams: number | null;
   lengthMm: number | null;
@@ -41,9 +39,7 @@ export type ProductInput = {
   description?: string | null;
   price: number;
   imageUrl?: string | null;
-  sku?: string | null;
   brand?: string | null;
-  model?: string | null;
   gtin?: string | null;
   weightGrams?: number | null;
   lengthMm?: number | null;
