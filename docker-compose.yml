@@ -47,59 +47,6 @@ services:
       timeout: 3s
       retries: 10
 
-  agent-runtime-postgres:
-    image: pgvector/pgvector:pg17
-    container_name: faciliter-agent-runtime-postgres
-    restart: unless-stopped
-    env_file:
-      - ./agent-runtime/.env
-    environment:
-      POSTGRES_USER: agent
-      POSTGRES_DB: runtime
-    volumes:
-      - agent_runtime_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U agent -d runtime"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
-  agent-runtime-migrate:
-    image: ghcr.io/lucianomocchegiani/agent-runtime:latest
-    container_name: faciliter-agent-runtime-migrate
-    working_dir: /app
-    command: ["npm", "run", "prisma:deploy", "-w", "apps/api"]
-    restart: "no"
-    env_file:
-      - ./agent-runtime/.env
-    depends_on:
-      agent-runtime-postgres:
-        condition: service_healthy
-
-  agent-runtime:
-    image: ghcr.io/lucianomocchegiani/agent-runtime:latest
-    container_name: faciliter-agent-runtime
-    restart: unless-stopped
-    env_file:
-      - ./agent-runtime/.env
-    environment:
-      PORT: 3030
-    ports:
-      - "127.0.0.1:3031:3030"
-    depends_on:
-      agent-runtime-migrate:
-        condition: service_completed_successfully
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "node -e \"fetch('http://127.0.0.1:3030/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 30s
-
   api:
     build:
       context: ./api
@@ -218,4 +165,3 @@ services:
 volumes:
   postgres_data:
   redis_data:
-  agent_runtime_data:

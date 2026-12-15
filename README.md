@@ -50,11 +50,13 @@ Copy-Item mcp\.env.example mcp\.env
 
 Completá en `api/.env` las claves y wallet IDs de Kuatia (`KUATIA_*`).
 
-2. Levantá todo:
+2. Levantá GymBro:
 
 ```powershell
 docker compose up --build
 ```
+
+Agent Runtime es un servicio externo mantenido en [su propio repositorio](https://github.com/LucianoMocchegiani/agent-runtime); la integración con GymBro está documentada [aquí](./docs/agent-runtime-gymbro.md).
 
 Servicios:
 
@@ -174,15 +176,15 @@ flutter run
 API default del afiliado: `https://api.faciliter.xyz`. Local: `--dart-define=API_BASE_URL=http://localhost:3001` + `adb reverse tcp:3001 tcp:3001`. Demo: `socio@gymdeprueba.com` / `ChangeMe123!`.
 ## Deploy con imágenes en Hostinger/VPS
 
-`docker-compose.vps.yml` usa imágenes publicadas en GHCR y no compila código en el servidor. El workflow [publish-images.yml](./.github/workflows/publish-images.yml) las construye al hacer push a `main` (o manualmente desde Actions) y publica `latest` y `sha-<commit>` para API, web, auth-proxy y MCP. Postgres, Redis y Agent Runtime conservan sus imágenes actuales.
+`docker-compose.vps.yml` despliega GymBro desde imágenes GHCR y no compila código en el servidor. Agent Runtime es una dependencia HTTP externa, mantenida y desplegada desde [su propio repositorio](https://github.com/LucianoMocchegiani/agent-runtime); GymBro no administra sus contenedores, Compose ni variables. El workflow [publish-images.yml](./.github/workflows/publish-images.yml) construye API, web, auth-proxy y MCP al hacer push a `main` (o manualmente desde Actions) y publica `latest` y `sha-<commit>`.
 
-Antes del primer build, configurá en **Settings → Secrets and variables → Actions → Variables** los valores públicos que Next incorpora a la imagen web: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_DOMAIN`, `NEXT_PUBLIC_WEB_PORT`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_AGENT_RUNTIME_URL` y `NEXT_PUBLIC_LOGIN_PROXY_URL`. El workflow tiene defaults de producción (`api.faciliter.xyz`, `faciliter.xyz`, `443`, `https://faciliter.xyz`, `agent-runtime.faciliter.xyz` y `login.faciliter.xyz`); definí variables para sobrescribirlos en staging u otros entornos. No pongas secretos en estas variables `NEXT_PUBLIC_*`.
+Antes del primer build, configurá en **Settings → Secrets and variables → Actions → Variables** los valores públicos que Next incorpora a la imagen web: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_DOMAIN`, `NEXT_PUBLIC_WEB_PORT`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_AGENT_RUNTIME_URL` y `NEXT_PUBLIC_LOGIN_PROXY_URL`. El workflow tiene defaults de producción (`api.faciliter.xyz`, `faciliter.xyz`, `443`, `https://faciliter.xyz`, `agent-runtime.faciliter.xyz` y `login.faciliter.xyz`); definí variables para sobrescribirlos en staging u otros entornos. `NEXT_PUBLIC_AGENT_RUNTIME_URL` debe ser la URL HTTPS pública del servicio desplegado desde el repositorio de Agent Runtime. No pongas secretos en estas variables `NEXT_PUBLIC_*`; cambiar una requiere reconstruir/publicar la imagen web.
 
 Los paquetes GHCR se crean privados por defecto. En Hostinger configurá autenticación para `ghcr.io` usando un usuario de GitHub y un PAT clásico con alcance `read:packages`; guardalo en el gestor de credenciales, nunca en Compose ni en Git. Si Docker Manager no permite autenticar contra GHCR privado, detené el deploy y elegí explícitamente hacer públicos los paquetes antes de continuar.
 
-Usá `docker-compose.vps.yml` con un único archivo `.env` junto al Compose, o cargá todas las variables del [`.env.example`](./.env.example) en el entorno del proyecto de Hostinger. El Compose pasa a cada contenedor solo las variables que ese servicio necesita; no hace falta subir `api/.env`, `web/.env`, `auth-proxy/.env`, `mcp/.env` ni `agent-runtime/.env`. Conservá las credenciales existentes al moverlas: `POSTGRES_PASSWORD` debe seguir coincidiendo con la contraseña de la base principal; `AGENT_RUNTIME_POSTGRES_PASSWORD` y `RUNTIME_CONFIG_ENCRYPTION_KEY` deben mantenerse para el volumen/datos de Agent Runtime; conservar `JWT_ACCESS_SECRET` evita invalidar sesiones y `MP_CREDENTIALS_SECRET` es necesario para descifrar tokens de Mercado Pago ya guardados. Generá las contraseñas de ambas bases con caracteres alfanuméricos (por ejemplo `openssl rand -hex 32`) para interpolarlas en `DATABASE_URL` sin codificación URL. Configurá también las credenciales R2 y Google OAuth existentes. `IMAGE_TAG` permite fijar `latest` (default) o una etiqueta `sha-<commit>`. Los `NEXT_PUBLIC_*` del web se incorporan al construir la imagen en GitHub Actions; cambiarlos requiere reconstruir/publicar esa imagen, no alcanza con el `.env` del VPS. Para actualizar, el servidor debe hacer pull y recrear servicios (en Docker Compose: `docker compose -f docker-compose.vps.yml pull && docker compose -f docker-compose.vps.yml up -d`). Para una base existente, no cambies contraseñas en el `.env` sin rotarlas también en Postgres.
+Configurá GymBro con [`.env.example`](./.env.example), conservando sus credenciales actuales: `POSTGRES_PASSWORD` debe coincidir con la base principal; conservar `JWT_ACCESS_SECRET` evita invalidar sesiones y `MP_CREDENTIALS_SECRET` permite descifrar credenciales de Mercado Pago ya guardadas. Configurá también R2 y Google OAuth. `IMAGE_TAG` permite fijar `latest` (default) o una etiqueta `sha-<commit>`. Para Runtime, seguí el Compose y el ejemplo de entorno que están en su repositorio; no copies sus variables al entorno de GymBro. Runtime debe conectarse a GymBro por las URLs HTTPS públicas de introspección (`https://api.faciliter.xyz/api/auth/agent-runtime`) y MCP (por ejemplo `https://mcp.faciliter.xyz/mcp`).
 
-**Migración segura:** antes de reemplazar el Compose, confirmá que Hostinger usa el mismo nombre de proyecto y volúmenes existentes; hacé backup de Postgres y no ejecutes `down -v`. La imagen de API conserva el comportamiento actual de ejecutar `prisma migrate deploy` al arrancar.
+La imagen de API de GymBro ejecuta `prisma migrate deploy` al arrancar: restaurá y validá la base principal antes de iniciar GymBro. **No migres todavía una instalación existente de Runtime ejecutando sin cambios el Compose de despliegue del otro repositorio**: el volumen y el nombre de base allí difieren de la instalación anterior de GymBro. Primero hay que respaldar y migrar sus datos; conservá también `RUNTIME_CONFIG_ENCRYPTION_KEY`. No borres el volumen antiguo ni inicies un Runtime vacío si necesitás sus conversaciones o configuración.
 
 ## Sin Docker (apps en el host)
 
