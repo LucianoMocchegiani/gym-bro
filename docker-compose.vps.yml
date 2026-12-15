@@ -7,7 +7,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: gymbro
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definí POSTGRES_PASSWORD en el .env del despliegue}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Definí POSTGRES_PASSWORD en el .env del despliegue}"
       POSTGRES_DB: gymbro
     ports:
       - "127.0.0.1:5433:5432"
@@ -38,10 +38,9 @@ services:
     image: pgvector/pgvector:pg17
     container_name: faciliter-agent-runtime-postgres
     restart: unless-stopped
-    env_file:
-      - ./agent-runtime/.env
     environment:
       POSTGRES_USER: agent
+      POSTGRES_PASSWORD: "${AGENT_RUNTIME_POSTGRES_PASSWORD:?Definí AGENT_RUNTIME_POSTGRES_PASSWORD en el .env del despliegue}"
       POSTGRES_DB: runtime
     volumes:
       - agent_runtime_data:/var/lib/postgresql/data
@@ -57,8 +56,8 @@ services:
     working_dir: /app
     command: ["npm", "run", "prisma:deploy", "-w", "apps/api"]
     restart: "no"
-    env_file:
-      - ./agent-runtime/.env
+    environment:
+      DATABASE_URL: "postgresql://agent:${AGENT_RUNTIME_POSTGRES_PASSWORD:?Definí AGENT_RUNTIME_POSTGRES_PASSWORD en el .env del despliegue}@agent-runtime-postgres:5432/runtime?schema=public"
     depends_on:
       agent-runtime-postgres:
         condition: service_healthy
@@ -67,10 +66,14 @@ services:
     image: ghcr.io/lucianomocchegiani/agent-runtime:latest
     container_name: faciliter-agent-runtime
     restart: unless-stopped
-    env_file:
-      - ./agent-runtime/.env
     environment:
       PORT: 3030
+      DATABASE_URL: "postgresql://agent:${AGENT_RUNTIME_POSTGRES_PASSWORD:?Definí AGENT_RUNTIME_POSTGRES_PASSWORD en el .env del despliegue}@agent-runtime-postgres:5432/runtime?schema=public"
+      RUNTIME_CONFIG_ENCRYPTION_KEY: "${RUNTIME_CONFIG_ENCRYPTION_KEY:?Definí RUNTIME_CONFIG_ENCRYPTION_KEY en el .env del despliegue}"
+      RUNTIME_ADMIN_USERNAME: "${RUNTIME_ADMIN_USERNAME:-runtime-admin}"
+      RUNTIME_ADMIN_PASSWORD: "${RUNTIME_ADMIN_PASSWORD:?Definí RUNTIME_ADMIN_PASSWORD en el .env del despliegue}"
+      CORS_ORIGIN: "${RUNTIME_CORS_ORIGIN:-https://faciliter.xyz}"
+      CORS_APP_DOMAIN: "${RUNTIME_CORS_APP_DOMAIN:-faciliter.xyz}"
     ports:
       - "127.0.0.1:3031:3030"
     depends_on:
@@ -91,10 +94,50 @@ services:
     image: ghcr.io/lucianomocchegiani/gym-bro-api:${IMAGE_TAG:-latest}
     container_name: faciliter-api
     restart: unless-stopped
-    env_file:
-      - ./api/.env
     environment:
       NODE_ENV: production
+      PORT: 3001
+      CORS_ORIGIN: "${API_CORS_ORIGIN:-https://faciliter.xyz}"
+      CORS_APP_DOMAIN: "${API_CORS_APP_DOMAIN:-faciliter.xyz}"
+      COOKIE_PARENT_DOMAIN: "${COOKIE_PARENT_DOMAIN:-}"
+      DATABASE_URL: "postgresql://gymbro:${POSTGRES_PASSWORD:?Definí POSTGRES_PASSWORD en el .env del despliegue}@postgres:5432/gymbro?schema=public"
+      REDIS_URL: redis://redis:6379
+      JWT_ACCESS_SECRET: "${JWT_ACCESS_SECRET:?Definí JWT_ACCESS_SECRET en el .env del despliegue}"
+      JWT_ACCESS_TTL_SECONDS: "${JWT_ACCESS_TTL_SECONDS:-900}"
+      JWT_REFRESH_TTL_SECONDS: "${JWT_REFRESH_TTL_SECONDS:-1209600}"
+      GOOGLE_OAUTH_CLIENT_IDS: "${GOOGLE_OAUTH_CLIENT_IDS:-}"
+      APP_MIN_BUILD_ANDROID: "${APP_MIN_BUILD_ANDROID:-0}"
+      APP_LATEST_BUILD_ANDROID: "${APP_LATEST_BUILD_ANDROID:-0}"
+      APP_MIN_BUILD_IOS: "${APP_MIN_BUILD_IOS:-0}"
+      APP_LATEST_BUILD_IOS: "${APP_LATEST_BUILD_IOS:-0}"
+      APP_STORE_URL_ANDROID: "${APP_STORE_URL_ANDROID:-}"
+      APP_STORE_URL_IOS: "${APP_STORE_URL_IOS:-}"
+      APPLE_SERVICE_ID: "${APPLE_SERVICE_ID:-}"
+      APPLE_APP_BUNDLE_IDS: "${APPLE_APP_BUNDLE_IDS:-com.faciliter.mobile}"
+      MP_CREDENTIALS_SECRET: "${MP_CREDENTIALS_SECRET:?Definí MP_CREDENTIALS_SECRET en el .env del despliegue}"
+      PUBLIC_API_BASE_URL: "${PUBLIC_API_BASE_URL:-https://api.faciliter.xyz}"
+      PUBLIC_WEB_BASE_URL: "${PUBLIC_WEB_BASE_URL:-https://faciliter.xyz}"
+      MP_OAUTH_CLIENT_ID: "${MP_OAUTH_CLIENT_ID:-}"
+      MP_OAUTH_CLIENT_SECRET: "${MP_OAUTH_CLIENT_SECRET:-}"
+      MP_OAUTH_REDIRECT_URI: "${MP_OAUTH_REDIRECT_URI:-}"
+      MP_OAUTH_PKCE: "${MP_OAUTH_PKCE:-true}"
+      AUTH_PROXY_URL: http://auth-proxy:3003
+      KUATIA_ISSUER_BASE_URL: "${KUATIA_ISSUER_BASE_URL:-https://issuer.kuatia.xyz}"
+      KUATIA_VERIFIER_BASE_URL: "${KUATIA_VERIFIER_BASE_URL:-https://verifier.kuatia.xyz}"
+      KUATIA_ISSUER_API_KEY: "${KUATIA_ISSUER_API_KEY:-}"
+      KUATIA_VERIFIER_API_KEY: "${KUATIA_VERIFIER_API_KEY:-}"
+      KUATIA_ISSUER_WALLET_ID: "${KUATIA_ISSUER_WALLET_ID:-}"
+      KUATIA_VERIFIER_WALLET_ID: "${KUATIA_VERIFIER_WALLET_ID:-}"
+      KUATIA_HTTP_TIMEOUT_MS: "${KUATIA_HTTP_TIMEOUT_MS:-20000}"
+      R2_ACCOUNT_ID: "${R2_ACCOUNT_ID:?Definí R2_ACCOUNT_ID en el .env del despliegue}"
+      R2_ACCESS_KEY_ID: "${R2_ACCESS_KEY_ID:?Definí R2_ACCESS_KEY_ID en el .env del despliegue}"
+      R2_SECRET_ACCESS_KEY: "${R2_SECRET_ACCESS_KEY:?Definí R2_SECRET_ACCESS_KEY en el .env del despliegue}"
+      R2_BUCKET: "${R2_BUCKET:?Definí R2_BUCKET en el .env del despliegue}"
+      R2_PUBLIC_BASE_URL: "${R2_PUBLIC_BASE_URL:?Definí R2_PUBLIC_BASE_URL en el .env del despliegue}"
+      R2_KEY_PREFIX: "${R2_KEY_PREFIX:-gymbro/}"
+      MAIL_DRIVER: "${MAIL_DRIVER:-stub}"
+      RESEND_API_KEY: "${RESEND_API_KEY:-}"
+      MAIL_FROM: "${MAIL_FROM:-}"
     ports:
       - "3001:3001"
     depends_on:
@@ -117,8 +160,6 @@ services:
     image: ghcr.io/lucianomocchegiani/gym-bro-web:${IMAGE_TAG:-latest}
     container_name: faciliter-web
     restart: unless-stopped
-    env_file:
-      - ./web/.env
     environment:
       NODE_ENV: production
       API_INTERNAL_URL: http://api:3001
@@ -142,10 +183,13 @@ services:
     image: ghcr.io/lucianomocchegiani/gym-bro-auth-proxy:${IMAGE_TAG:-latest}
     container_name: faciliter-auth-proxy
     restart: unless-stopped
-    env_file:
-      - ./auth-proxy/.env
     environment:
       NODE_ENV: production
+      CLIENT_ID: "${AUTH_PROXY_CLIENT_ID:?Definí AUTH_PROXY_CLIENT_ID en el .env del despliegue}"
+      CLIENT_SECRET: "${AUTH_PROXY_CLIENT_SECRET:?Definí AUTH_PROXY_CLIENT_SECRET en el .env del despliegue}"
+      BASE_URL: "${AUTH_PROXY_BASE_URL:-https://login.faciliter.xyz}"
+      PORT: 3003
+      RETURN_TO_ALLOWED_FQDNS: "${RETURN_TO_ALLOWED_FQDNS:-faciliter.xyz}"
     ports:
       - "3003:3003"
     depends_on:
@@ -166,10 +210,10 @@ services:
     image: ghcr.io/lucianomocchegiani/gym-bro-mcp:${IMAGE_TAG:-latest}
     container_name: faciliter-mcp
     restart: unless-stopped
-    env_file:
-      - ./mcp/.env
     environment:
       NODE_ENV: production
+      PORT: 3011
+      GYMBRO_API_URL: http://api:3001
     ports:
       - "3011:3011"
     depends_on:
