@@ -29,9 +29,7 @@ type ProductRow = {
   description: string | null;
   price: number;
   image_url: string | null;
-  sku: string | null;
   brand: string | null;
-  model: string | null;
   gtin: string | null;
   weight_grams: number | null;
   length_mm: number | null;
@@ -175,28 +173,20 @@ export class ProductsService {
       dto.attributes ?? {},
     );
     const id = randomUUID();
-    try {
-      await this.prisma.$transaction(async (tx) => {
-        const [row] = await tx.$queryRaw<{ id: string }[]>`
-          INSERT INTO products
-            (id, tenant_id, category_code, name, description, price, image_url,
-             sku, brand, model, gtin, weight_grams, length_mm, width_mm, height_mm)
-          VALUES (
-            ${id}::uuid, ${tenantId}::uuid, ${dto.categoryCode}, ${name},
-            ${dto.description?.trim() || null}, ${dto.price}, ${dto.imageUrl ?? null},
-            ${this.clean(dto.sku)?.toUpperCase() ?? null}, ${this.clean(dto.brand)},
-            ${this.clean(dto.model)}, ${dto.gtin ?? null}, ${dto.weightGrams ?? null},
-            ${dto.lengthMm ?? null}, ${dto.widthMm ?? null}, ${dto.heightMm ?? null}
-          ) RETURNING id`;
-        if (!row) throw new Error('No se pudo crear el producto.');
-        await this.replaceAttributeValues(tx, tenantId, id, attributes);
-      });
-    } catch (error) {
-      if (this.isUniqueViolation(error)) {
-        throw new ConflictException('Ya existe un producto con ese SKU.');
-      }
-      throw error;
-    }
+    await this.prisma.$transaction(async (tx) => {
+      const [row] = await tx.$queryRaw<{ id: string }[]>`
+        INSERT INTO products
+          (id, tenant_id, category_code, name, description, price, image_url,
+           brand, gtin, weight_grams, length_mm, width_mm, height_mm)
+        VALUES (
+          ${id}::uuid, ${tenantId}::uuid, ${dto.categoryCode}, ${name},
+          ${dto.description?.trim() || null}, ${dto.price}, ${dto.imageUrl ?? null},
+          ${this.clean(dto.brand)}, ${dto.gtin ?? null}, ${dto.weightGrams ?? null},
+          ${dto.lengthMm ?? null}, ${dto.widthMm ?? null}, ${dto.heightMm ?? null}
+        ) RETURNING id`;
+      if (!row) throw new Error('No se pudo crear el producto.');
+      await this.replaceAttributeValues(tx, tenantId, id, attributes);
+    });
     return this.get(tenantId, id);
   }
 
@@ -242,15 +232,9 @@ export class ProductsService {
       dto.imageUrl === undefined
         ? null
         : Prisma.sql`image_url = ${dto.imageUrl}`,
-      dto.sku === undefined
-        ? null
-        : Prisma.sql`sku = ${this.clean(dto.sku)?.toUpperCase() ?? null}`,
       dto.brand === undefined
         ? null
         : Prisma.sql`brand = ${this.clean(dto.brand)}`,
-      dto.model === undefined
-        ? null
-        : Prisma.sql`model = ${this.clean(dto.model)}`,
       dto.gtin === undefined ? null : Prisma.sql`gtin = ${dto.gtin}`,
       dto.weightGrams === undefined
         ? null
@@ -267,21 +251,14 @@ export class ProductsService {
     const setSql = sets.length
       ? Prisma.join([...sets, Prisma.sql`updated_at = now()`])
       : Prisma.sql`updated_at = now()`;
-    try {
-      await this.prisma.$transaction(async (tx) => {
-        const [row] = await tx.$queryRaw<{ id: string }[]>`
-          UPDATE products SET ${setSql}
-          WHERE id = ${productId}::uuid AND tenant_id = ${tenantId}::uuid
-          RETURNING id`;
-        if (!row) throw new NotFoundException('Producto no encontrado.');
-        await this.replaceAttributeValues(tx, tenantId, productId, attributes);
-      });
-    } catch (error) {
-      if (this.isUniqueViolation(error)) {
-        throw new ConflictException('Ya existe un producto con ese SKU.');
-      }
-      throw error;
-    }
+    await this.prisma.$transaction(async (tx) => {
+      const [row] = await tx.$queryRaw<{ id: string }[]>`
+        UPDATE products SET ${setSql}
+        WHERE id = ${productId}::uuid AND tenant_id = ${tenantId}::uuid
+        RETURNING id`;
+      if (!row) throw new NotFoundException('Producto no encontrado.');
+      await this.replaceAttributeValues(tx, tenantId, productId, attributes);
+    });
     if (dto.imageUrl !== undefined) {
       await this.upload.replaceOwnedPublicImage(
         tenantId,
@@ -492,9 +469,7 @@ export class ProductsService {
       description: row.description,
       price: row.price,
       imageUrl: row.image_url,
-      sku: row.sku,
       brand: row.brand,
-      model: row.model,
       gtin: row.gtin,
       weightGrams: row.weight_grams,
       lengthMm: row.length_mm,

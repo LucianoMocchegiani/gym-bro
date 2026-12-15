@@ -33,9 +33,7 @@ export function ProductForm({
   const [name, setName] = useState(product?.name ?? "");
   const [description, setDescription] = useState(product?.description ?? "");
   const [price, setPrice] = useState(product ? String(product.price) : "");
-  const [sku, setSku] = useState(product?.sku ?? "");
   const [brand, setBrand] = useState(product?.brand ?? "");
-  const [model, setModel] = useState(product?.model ?? "");
   const [gtin, setGtin] = useState(product?.gtin ?? "");
   const [weightGrams, setWeightGrams] = useState(
     product?.weightGrams ? String(product.weightGrams) : "",
@@ -126,9 +124,7 @@ export function ProductForm({
         description: description.trim() || null,
         price: Number(price),
         imageUrl: finalImageUrl,
-        sku: sku.trim() || null,
         brand: brand.trim() || null,
-        model: model.trim() || null,
         gtin: gtin.trim() || null,
         weightGrams: asNumber(weightGrams),
         lengthMm: asNumber(lengthMm),
@@ -228,26 +224,10 @@ export function ProductForm({
         />
       </label>
       <label>
-        SKU interno
-        <input
-          value={sku}
-          onChange={(event) => setSku(event.target.value)}
-          maxLength={64}
-        />
-      </label>
-      <label>
         Marca
         <input
           value={brand}
           onChange={(event) => setBrand(event.target.value)}
-          maxLength={120}
-        />
-      </label>
-      <label>
-        Modelo
-        <input
-          value={model}
-          onChange={(event) => setModel(event.target.value)}
           maxLength={120}
         />
       </label>

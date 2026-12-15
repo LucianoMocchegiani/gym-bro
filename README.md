@@ -172,6 +172,18 @@ flutter run
 ```
 
 API default del afiliado: `https://api.faciliter.xyz`. Local: `--dart-define=API_BASE_URL=http://localhost:3001` + `adb reverse tcp:3001 tcp:3001`. Demo: `socio@gymdeprueba.com` / `ChangeMe123!`.
+## Deploy con imágenes en Hostinger/VPS
+
+`docker-compose.vps.yml` usa imágenes publicadas en GHCR y no compila código en el servidor. El workflow [publish-images.yml](./.github/workflows/publish-images.yml) las construye al hacer push a `main` (o manualmente desde Actions) y publica `latest` y `sha-<commit>` para API, web, auth-proxy y MCP. Postgres, Redis y Agent Runtime conservan sus imágenes actuales.
+
+Antes del primer build, configurá en **Settings → Secrets and variables → Actions → Variables** los valores públicos que Next incorpora a la imagen web: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_DOMAIN`, `NEXT_PUBLIC_WEB_PORT`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_AGENT_RUNTIME_URL` y `NEXT_PUBLIC_LOGIN_PROXY_URL`. El workflow tiene defaults de producción (`api.faciliter.xyz`, `faciliter.xyz`, `443`, `https://faciliter.xyz`, `agent-runtime.faciliter.xyz` y `login.faciliter.xyz`); definí variables para sobrescribirlos en staging u otros entornos. No pongas secretos en estas variables `NEXT_PUBLIC_*`.
+
+Los paquetes GHCR se crean privados por defecto. En Hostinger configurá autenticación para `ghcr.io` usando un usuario de GitHub y un PAT clásico con alcance `read:packages`; guardalo en el gestor de credenciales, nunca en Compose ni en Git. Si Docker Manager no permite autenticar contra GHCR privado, detené el deploy y elegí explícitamente hacer públicos los paquetes antes de continuar.
+
+Usá el archivo `docker-compose.vps.yml` en el mismo directorio del despliegue y asegurate de proporcionar los archivos ignorados por Git: `api/.env`, `web/.env`, `auth-proxy/.env`, `mcp/.env` y `agent-runtime/.env`. El `.env` junto al Compose debe definir `POSTGRES_PASSWORD` y, si se fija una versión, `IMAGE_TAG`. Para una base existente, la contraseña debe coincidir con la actual y con `DATABASE_URL` en `api/.env`; cambiarla requiere rotar la credencial en Postgres también. Para actualizar, el servidor debe hacer pull y recrear servicios (en Docker Compose: `docker compose -f docker-compose.vps.yml pull && docker compose -f docker-compose.vps.yml up -d`). `IMAGE_TAG` permite fijar `latest` (default) o una etiqueta `sha-<commit>` en el `.env` junto al Compose.
+
+**Migración segura:** antes de reemplazar el Compose, confirmá que Hostinger usa el mismo nombre de proyecto y volúmenes existentes; hacé backup de Postgres y no ejecutes `down -v`. La imagen de API conserva el comportamiento actual de ejecutar `prisma migrate deploy` al arrancar.
+
 ## Sin Docker (apps en el host)
 
 ### API

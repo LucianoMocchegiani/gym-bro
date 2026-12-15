@@ -107,18 +107,8 @@ export class CreateProductDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(64)
-  sku?: string | null;
-
-  @IsOptional()
-  @IsString()
   @MaxLength(120)
   brand?: string | null;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(120)
-  model?: string | null;
 
   @IsOptional()
   @IsString()
@@ -184,18 +174,8 @@ export class UpdateProductDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(64)
-  sku?: string | null;
-
-  @IsOptional()
-  @IsString()
   @MaxLength(120)
   brand?: string | null;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(120)
-  model?: string | null;
 
   @IsOptional()
   @IsString()
