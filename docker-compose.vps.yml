@@ -185,7 +185,7 @@ services:
       PORT: 3011
       GYMBRO_API_URL: http://api:3001
     ports:
-      - "3011:3011"
+      - "127.0.0.1:3011:3011"
     depends_on:
       api:
         condition: service_healthy
@@ -199,6 +199,13 @@ services:
       timeout: 5s
       retries: 10
       start_period: 20s
+    labels:
+      - traefik.enable=true
+      - "traefik.http.routers.faciliter-mcp.rule=Host(`mcp.faciliter.xyz`)"
+      - traefik.http.routers.faciliter-mcp.entrypoints=websecure
+      - traefik.http.routers.faciliter-mcp.tls.certresolver=letsencrypt
+      - traefik.http.routers.faciliter-mcp.service=faciliter-mcp
+      - traefik.http.services.faciliter-mcp.loadbalancer.server.port=3011
 
 volumes:
   postgres_data:
