@@ -144,7 +144,6 @@ export async function LandingPage() {
 
       <MktShell as="section" className="mkt-hero">
         <div className="mkt-hero-copy">
-          <p className="mkt-kicker">Empresa de software · Argentina</p>
           <h1>
             Tu software, <span className="accent-text">a tu manera.</span>
           </h1>
