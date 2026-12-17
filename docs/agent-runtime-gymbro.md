@@ -6,6 +6,8 @@ Agent Runtime tiene su propio repositorio y ciclo de despliegue: [github.com/Luc
 
 La imagen web de GymBro usa `NEXT_PUBLIC_AGENT_RUNTIME_URL`, configurada en GitHub Actions y embebida al construir la imagen. Debe apuntar a la URL HTTPS pública de Runtime. Cambiarla requiere volver a construir/publicar la imagen web.
 
+Para consultar métricas de IA, la API de GymBro usa `AGENT_RUNTIME_USAGE_URL` (por defecto `https://agent-runtime.faciliter.xyz/internal/usage/query`) y `RUNTIME_USAGE_QUERY_TOKEN`. Aplicá primero la migración de uso en Agent Runtime y configurá el mismo secreto de al menos 32 caracteres como `RUNTIME_USAGE_QUERY_TOKEN` en GymBro y Agent Runtime; mantenelo privado. El endpoint de GymBro `GET /api/reports/ai-usage?from=<ISO>&to=<ISO>` requiere `reports.read`, usa el rango `[from,to)` y consulta únicamente los IDs STAFF compuestos del tenant autenticado, incluidos los usuarios inactivos. Runtime conserva y devuelve agregados sin contenido de chat; esta consulta solo cubre turnos estándar de chat. Sin configuración del secreto, la ruta responde 503.
+
 En la administración de Agent Runtime, configurá **Administración → Auth** para validar identidades contra la API pública de GymBro:
 
 ```json
