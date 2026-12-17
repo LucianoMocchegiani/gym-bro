@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
   NavIconAssistant,
@@ -30,42 +29,42 @@ type ProductSlide = {
 const SLIDES: ProductSlide[] = [
   {
     id: 'servicios',
-    eyebrow: 'Servicios',
-    title: 'Armás tu oferta. El sistema se adapta.',
-    body: 'Club, estudio u organización: cuotas mensuales, clases sueltas o packs de créditos, como los definas.',
+    eyebrow: 'Faciliter Gym · Servicios',
+    title: 'Planes y servicios para tu gimnasio.',
+    body: 'Configurá cuotas, clases sueltas y packs de créditos según la propuesta de tu club.',
     topic: 'los servicios y packs',
     icon: <NavIconPack />,
   },
   {
     id: 'cobros',
-    eyebrow: 'Cobros',
-    title: 'Cobrás online y en el mostrador.',
-    body: 'Mercado Pago de tu cuenta, débito automático y efectivo en caja, en el mismo sistema.',
+    eyebrow: 'Faciliter Gym · Caja y cobros',
+    title: 'Cobros y caja, más simples.',
+    body: 'Registrá pagos online y presenciales, débito automático y efectivo desde un mismo lugar.',
     topic: 'los cobros',
     icon: <NavIconCash />,
   },
   {
     id: 'socio',
-    eyebrow: 'App y portal del socio',
-    title: 'Tus socios se gestionan solos.',
-    body: 'Desde la app o la web de tu organización reservan clases, compran packs y ven sus pagos, documentos y avisos.',
+    eyebrow: 'Faciliter Gym · Portal del socio',
+    title: 'Tu club, también en el celular.',
+    body: 'Tus socios pueden reservar clases, comprar packs y consultar pagos, documentos y avisos desde la app o la web.',
     topic: 'la app y el portal del socio',
     icon: <NavIconPeople />,
   },
   {
     id: 'puerta',
-    eyebrow: 'Puerta · opcional',
-    title: 'Controlá quién entra.',
-    body: 'Pasa quien tiene un servicio activo y queda el registro. Elegís cómo:',
+    eyebrow: 'Faciliter Gym · Accesos',
+    title: 'Controlá los accesos del club.',
+    body: 'Validá el ingreso de socios y consultá el historial. Elegí el método de acceso:',
     tags: ['Kuatia: credencial en la app (QR)', 'ZKTeco: huella, tarjeta o PIN'],
     topic: 'la puerta de acceso',
     icon: <NavIconDoor />,
   },
   {
     id: 'asistente',
-    eyebrow: 'Asistente',
-    title: 'Preguntale a Brain.',
-    body: 'Socios, caja o clases: responde con los datos de tu operación. No cobra ni cambia nada solo.',
+    eyebrow: 'Faciliter Gym · Asistente',
+    title: 'Consultá la información de tu operación.',
+    body: 'Consultá datos de socios, caja o clases con preguntas simples. El asistente informa, pero no cobra ni modifica datos.',
     topic: 'el asistente',
     icon: <NavIconAssistant />,
   },
@@ -118,12 +117,11 @@ export async function LandingPage() {
       },
       {
         '@type': 'SoftwareApplication',
-        name: 'Faciliter',
-        alternateName: 'Faciliter Brain',
+        name: 'Faciliter Gym',
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web, Android, iOS',
         description:
-          'Faciliter es el sistema de afiliaciones para organizaciones, clubes y estudios: cobros en línea y en efectivo, app del afiliado, puerta QR y asistente.',
+          'Faciliter Gym ayuda a gimnasios y clubes a gestionar socios, servicios, cobros, clases, accesos y el portal del socio.',
         url: site,
         image: `${site}/icon.png`,
         publisher: { '@id': `${site}#organization` },
@@ -146,14 +144,13 @@ export async function LandingPage() {
 
       <MktShell as="section" className="mkt-hero">
         <div className="mkt-hero-copy">
-          <p className="mkt-kicker">Software de afiliaciones · Argentina</p>
+          <p className="mkt-kicker">Empresa de software · Argentina</p>
           <h1>
-            Faciliter: el cerebro de tus{' '}
-            <span className="accent-text">afiliados</span>.
+            Tu software, <span className="accent-text">a tu manera.</span>
           </h1>
           <p className="mkt-lead">
-            Afiliados, cobros, puerta y app en un solo sistema, para clubes,
-            estudios y otras organizaciones.
+            Diseñamos soluciones a medida para cada negocio y creamos productos
+            propios, como Faciliter Gym para gimnasios y clubes.
           </p>
           <div className="mkt-hero-actions">
             <a
@@ -162,20 +159,25 @@ export async function LandingPage() {
               target="_blank"
               rel="noreferrer"
             >
-              Agendá una reunión
+              Hablemos de tu proyecto
             </a>
-            <Link className="mkt-btn-ghost" href="/docs">
-              Guía de uso
-            </Link>
+            <a className="mkt-btn-ghost" href="#producto">
+              Conocé Faciliter Gym
+            </a>
           </div>
         </div>
       </MktShell>
 
       <section id="producto" className="mkt-inner mkt-section-tight">
+        <h2 className="mkt-h2">Faciliter Gym</h2>
+        <p className="mkt-section-lead">
+          Una plataforma para administrar gimnasios y clubes, desde los socios y
+          los cobros hasta las clases y los accesos.
+        </p>
         <Carousel
           className="site-slider faciliter-main-slider"
           items={SLIDE_ITEMS}
-          label="Qué incluye Faciliter Brain"
+          label="Funciones de Faciliter Gym"
         />
       </section>
 
@@ -213,9 +215,9 @@ export async function LandingPage() {
       <section className="mkt-inner mkt-section-tight">
         <div className="mkt-cta-panel">
           <div>
-            <h2 className="mkt-h2">Empezá a utilizar Faciliter Brain</h2>
+            <h2 className="mkt-h2">Diseñemos una solución a medida</h2>
             <p className="muted">
-              Te mostramos cómo queda tu operación en una reunión corta.
+              Contanos qué necesitás y pensemos juntos una solución a tu medida.
             </p>
           </div>
           <div className="mkt-hero-actions">
