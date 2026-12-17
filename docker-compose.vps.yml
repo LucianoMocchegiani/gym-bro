@@ -62,8 +62,6 @@ services:
       MP_CREDENTIALS_SECRET: "${MP_CREDENTIALS_SECRET:?Definí MP_CREDENTIALS_SECRET en el .env del despliegue}"
       PUBLIC_API_BASE_URL: "${PUBLIC_API_BASE_URL:-https://api.faciliter.xyz}"
       PUBLIC_WEB_BASE_URL: "${PUBLIC_WEB_BASE_URL:-https://faciliter.xyz}"
-      AGENT_RUNTIME_USAGE_URL: "${AGENT_RUNTIME_USAGE_URL:-https://agent-runtime.faciliter.xyz/internal/usage/query}"
-      RUNTIME_USAGE_QUERY_TOKEN: "${RUNTIME_USAGE_QUERY_TOKEN:-}"
       MP_OAUTH_CLIENT_ID: "${MP_OAUTH_CLIENT_ID:-}"
       MP_OAUTH_CLIENT_SECRET: "${MP_OAUTH_CLIENT_SECRET:-}"
       MP_OAUTH_REDIRECT_URI: "${MP_OAUTH_REDIRECT_URI:-}"
