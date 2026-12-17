@@ -145,8 +145,8 @@ export function MarketingShell({ children }: MarketingShellProps) {
           <div className="mkt-footer-brand">
             <p className="mkt-footer-name">Faciliter</p>
             <p>
-              Faciliter Brain: afiliados, cobros, acceso y agenda para gyms,
-              clubes y estudios.
+              Faciliter desarrolla software a medida y productos propios, como
+              Faciliter Gym para gimnasios y clubes.
             </p>
           </div>
           <div>

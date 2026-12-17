@@ -12,9 +12,9 @@ import { extractTenantSlugFromHost, tenantOrigin } from '@/lib/tenant-host';
 import { publicSiteUrl } from '@/lib/site-url';
 
 const LANDING_TITLE =
-  'Faciliter | Software de afiliaciones para gyms, clubes y estudios';
+  'Faciliter | Software a medida y Faciliter Gym';
 const LANDING_DESCRIPTION =
-  'Faciliter es el sistema de afiliaciones para gyms, clubes y estudios en Argentina: cobros en línea y en efectivo, app del socio, puerta QR y asistente.';
+  'Faciliter diseña software a medida y desarrolla productos propios, como Faciliter Gym para gimnasios y clubes.';
 
 async function hostSlug(): Promise<string | null> {
   const h = await headers();
