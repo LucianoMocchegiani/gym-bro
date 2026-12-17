@@ -17,18 +17,28 @@ describe('toAgentRuntimeIdentity', () => {
       role: 'STAFF',
       profileType: 'STAFF',
       email: 'staff@example.com',
+      aiQuotaTokenLimit: null,
+      aiQuotaPeriod: null,
     });
     expect(
       toAgentRuntimeIdentity({ ...staff, tenantId: 'gym-2' }).userId,
     ).not.toBe(toAgentRuntimeIdentity(staff).userId);
   });
 
+  it('includes a monthly tenant token limit when configured', () => {
+    expect(toAgentRuntimeIdentity(staff, 100_000_000)).toMatchObject({
+      tenantId: 'gym-1',
+      aiQuotaTokenLimit: 100_000_000,
+      aiQuotaPeriod: 'monthly',
+    });
+  });
+
   it('rejects identities without a staff tenant context', () => {
-    expect(toAgentRuntimeIdentity({ ...staff, profileType: 'MEMBER' })).toThrow(
-      ForbiddenException,
-    );
-    expect(toAgentRuntimeIdentity({ ...staff, tenantId: undefined })).toThrow(
-      ForbiddenException,
-    );
+    expect(() =>
+      toAgentRuntimeIdentity({ ...staff, profileType: 'MEMBER' }),
+    ).toThrow(ForbiddenException);
+    expect(() =>
+      toAgentRuntimeIdentity({ ...staff, tenantId: undefined }),
+    ).toThrow(ForbiddenException);
   });
 });

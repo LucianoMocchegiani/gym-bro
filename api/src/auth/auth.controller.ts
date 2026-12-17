@@ -43,6 +43,7 @@ import {
 } from './dto/auth.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { PlatformAccessService } from '../tenant/platform-access.service';
+import { PlatformPlansService } from '../platform-plans/platform-plans.service';
 import {
   IMPERSONATION_HANDOFF_COOKIE,
   clearHandoffCookie,
@@ -61,6 +62,7 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly config: ConfigService,
     private readonly platformAccess: PlatformAccessService,
+    private readonly platformPlans: PlatformPlansService,
   ) {}
 
   /**
@@ -266,8 +268,10 @@ export class AuthController {
   /** Introspection contract for Agent Runtime; scope the sole Runtime user ID by tenant. */
   @UseGuards(JwtAuthGuard)
   @Get('agent-runtime')
-  agentRuntimeIdentity(@CurrentUser() user: AuthUser) {
-    return toAgentRuntimeIdentity(user);
+  async agentRuntimeIdentity(@CurrentUser() user: AuthUser) {
+    const aiQuotaTokenLimit =
+      await this.platformPlans.getTenantAiQuotaTokenLimit(user.tenantId!);
+    return toAgentRuntimeIdentity(user, aiQuotaTokenLimit);
   }
 
   private async resolvePlatformAccess(

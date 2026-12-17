@@ -1,6 +1,7 @@
 model PlatformPlanModule {
-  packId  String   @id @map("pack_id") @db.Uuid
-  modules String[] @default(["club"])
+  packId            String   @id @map("pack_id") @db.Uuid
+  modules           String[] @default(["club"])
+  aiQuotaTokenLimit Int?     @map("ai_quota_token_limit")
 
   @@map("platform_plan_modules")
 }

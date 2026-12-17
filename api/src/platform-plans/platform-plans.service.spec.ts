@@ -52,6 +52,30 @@ describe('PlatformPlansService', () => {
     await expect(service.getTenantModules('gym-1')).resolves.toEqual([]);
   });
 
+  it('returns the monthly AI quota from the tenant current platform plan', async () => {
+    prisma.tenant.findUnique.mockResolvedValue({ id: 'admin' });
+    prisma.contract.findFirst.mockResolvedValue({ packId: 'pack-1' });
+    prisma.pack.findFirst.mockResolvedValue({ id: 'pack-1' });
+    prisma.platformPlanModule.findUnique.mockResolvedValue({
+      aiQuotaTokenLimit: 100_000_000,
+    });
+
+    await expect(service.getTenantAiQuotaTokenLimit('gym-1')).resolves.toBe(
+      100_000_000,
+    );
+  });
+
+  it('does not apply a quota from a non-platform pack', async () => {
+    prisma.tenant.findUnique.mockResolvedValue({ id: 'admin' });
+    prisma.contract.findFirst.mockResolvedValue({ packId: 'pack-1' });
+    prisma.pack.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.getTenantAiQuotaTokenLimit('gym-1'),
+    ).resolves.toBeNull();
+    expect(prisma.platformPlanModule.findUnique).not.toHaveBeenCalled();
+  });
+
   it('only permits the admin tenant to modify platform plan modules', async () => {
     prisma.tenant.findUnique.mockResolvedValue({ id: 'gym-1', slug: 'gym' });
 
