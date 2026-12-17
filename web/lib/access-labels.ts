@@ -30,8 +30,12 @@ const CHANNEL_LABELS: Record<string, string> = {
 /**
  * Canal por el que entró el intento (RN-ACC-010).
  */
-export function formatAccessChannel(code: string): string {
-  return CHANNEL_LABELS[code] ?? code;
+export function formatAccessChannel(
+  code: string,
+  note?: string | null,
+): string {
+  const label = CHANNEL_LABELS[code] ?? code;
+  return note?.startsWith('DEMO:') ? `${label} · DEMO` : label;
 }
 
 /**

@@ -424,7 +424,7 @@ function PuertaInner() {
                   {formatAccessReason(a.reasonCode)}
                 </td>
                 <td className="muted small">
-                  {formatAccessChannel(a.channel)}
+                  {formatAccessChannel(a.channel, a.note)}
                 </td>
                 <td>{formatWhen(a.createdAt)}</td>
               </tr>
