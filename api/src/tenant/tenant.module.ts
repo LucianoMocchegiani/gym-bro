@@ -21,6 +21,11 @@ import { TenantGuard } from './guards/tenant.guard';
     PlatformModuleGuard,
     { provide: APP_GUARD, useExisting: PlatformModuleGuard },
   ],
-  exports: [TenantGuard, PlatformAccessService, PlatformAccessGuard],
+  exports: [
+    TenantGuard,
+    PlatformAccessService,
+    PlatformAccessGuard,
+    PlatformPlansModule,
+  ],
 })
 export class TenantModule {}

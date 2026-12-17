@@ -11,6 +11,7 @@ type PlatformPlan = {
   name: string;
   active: boolean;
   modules: string[];
+  aiQuotaTokenLimit: number | null;
 };
 
 export default function PlatformPlansPage() {
@@ -25,6 +26,7 @@ function PlansInner() {
   const { session } = useAuth();
   const [plans, setPlans] = useState<PlatformPlan[]>([]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [quotaDrafts, setQuotaDrafts] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,19 +51,26 @@ function PlansInner() {
       setError('Cada plan debe tener al menos un módulo.');
       return;
     }
+    const quotaText = quotaDrafts[plan.id] ?? String(plan.aiQuotaTokenLimit ?? '');
+    const aiQuotaTokenLimit = quotaText === '' ? null : Number(quotaText);
+    if (aiQuotaTokenLimit !== null && (!Number.isSafeInteger(aiQuotaTokenLimit) || aiQuotaTokenLimit < 0 || aiQuotaTokenLimit > 2_147_483_647)) {
+      setError('El límite debe ser un número entero entre 0 y 2.147.483.647 tokens.');
+      return;
+    }
     setSavingId(plan.id);
     setError(null);
     setSuccess(null);
     try {
-      const result = await apiRequest<{ packId: string; modules: string[] }>(
+      const result = await apiRequest<{ packId: string; modules: string[]; aiQuotaTokenLimit: number | null }>(
         `/platform-plans/${plan.id}/modules`,
-        { method: 'PATCH', body: { modules } },
+        { method: 'PATCH', body: { modules, aiQuotaTokenLimit } },
       );
-      setPlans((current) => current.map((item) => item.id === plan.id ? { ...item, modules: result.modules } : item));
+      setPlans((current) => current.map((item) => item.id === plan.id ? { ...item, modules: result.modules, aiQuotaTokenLimit: result.aiQuotaTokenLimit } : item));
       setDrafts((current) => ({ ...current, [plan.id]: result.modules.join(', ') }));
-      setSuccess(`Módulos guardados para ${plan.name}.`);
+      setQuotaDrafts((current) => ({ ...current, [plan.id]: String(result.aiQuotaTokenLimit ?? '') }));
+      setSuccess(`Configuración guardada para ${plan.name}.`);
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'No se pudieron guardar los módulos.');
+      setError(err instanceof ApiClientError ? err.message : 'No se pudo guardar la configuración del plan.');
     } finally {
       setSavingId(null);
     }
@@ -69,7 +78,7 @@ function PlansInner() {
 
   return (
     <AdminShell title="Planes de la plataforma" subtitle="Asigná módulos a los planes de Faciliter; el plan se crea o edita desde Packs.">
-      <p className="muted">Usá claves separadas por comas (por ejemplo: club, ecommerce). Una clave nueva solo habilita funciones cuando la aplicación la implementa.</p>
+      <p className="muted">Usá claves separadas por comas (por ejemplo: club, ecommerce). El límite mensual de IA se comparte entre los usuarios del tenant; dejalo vacío para no limitar.</p>
       <p className="warn" role="note">Asigná los módulos antes de ofrecer un plan nuevo desde Packs.</p>
       {/* shortcut: Packs puede vender un plan activo antes de asignar módulos, bloquear checkout antes de lanzar nuevas ofertas. */}
       {error ? <p className="err-msg" role="alert">{error}</p> : null}
@@ -77,7 +86,7 @@ function PlansInner() {
       {loading ? <p className="muted">Cargando planes…</p> : plans.length === 0 ? <p className="muted">No hay planes de plataforma.</p> : (
         <div className="table-scroll">
           <table>
-            <thead><tr><th>Plan</th><th>Estado</th><th>Módulos</th><th /></tr></thead>
+            <thead><tr><th>Plan</th><th>Estado</th><th>Módulos y límite de IA</th><th /></tr></thead>
             <tbody>{plans.map((plan) => (
               <tr key={plan.id}>
                 <td>{plan.name}</td>
@@ -91,6 +100,20 @@ function PlansInner() {
                         onChange={(event) => setDrafts((current) => ({ ...current, [plan.id]: event.target.value }))}
                         disabled={!canWrite || savingId === plan.id}
                         aria-label={`Módulos de ${plan.name}`}
+                      />
+                    </label>{' '}
+                    <label>
+                      <span className="sr-only">Límite mensual de tokens IA de {plan.name}</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max="2147483647"
+                        step="1"
+                        value={quotaDrafts[plan.id] ?? String(plan.aiQuotaTokenLimit ?? '')}
+                        onChange={(event) => setQuotaDrafts((current) => ({ ...current, [plan.id]: event.target.value }))}
+                        disabled={!canWrite || savingId === plan.id}
+                        aria-label={`Límite mensual de tokens IA de ${plan.name}`}
+                        placeholder="Sin límite"
                       />
                     </label>{' '}
                     <button className="btn btn-small" type="submit" disabled={!canWrite || savingId === plan.id}>

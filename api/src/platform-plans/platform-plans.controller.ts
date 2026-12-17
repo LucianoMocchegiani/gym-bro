@@ -36,7 +36,13 @@ export class PlatformPlansController {
     @Param('packId', ParseUUIDPipe) packId: string,
     @Body() dto: UpdatePlatformPlanModulesDto,
   ) {
-    return this.plans.updateModules(tenantId, packId, dto.modules, user);
+    return this.plans.updateModules(
+      tenantId,
+      packId,
+      dto.modules,
+      user,
+      dto.aiQuotaTokenLimit,
+    );
   }
 }
 

@@ -33,11 +33,11 @@ export class PlatformPlansService {
     const modules = await this.prisma.platformPlanModule.findMany({
       where: { packId: { in: packs.map(({ id }) => id) } },
     });
-    const byPackId = new Map<string, string[]>();
-    for (const entry of modules) byPackId.set(entry.packId, entry.modules);
+    const byPackId = new Map(modules.map((entry) => [entry.packId, entry]));
     return packs.map((pack) => ({
       ...pack,
-      modules: byPackId.get(pack.id) ?? [],
+      modules: byPackId.get(pack.id)?.modules ?? [],
+      aiQuotaTokenLimit: byPackId.get(pack.id)?.aiQuotaTokenLimit ?? null,
     }));
   }
 
@@ -46,6 +46,7 @@ export class PlatformPlansService {
     packId: string,
     modules: string[],
     actor: { profileType: 'STAFF' | 'MEMBER' | 'IDENTITY'; userId: string },
+    aiQuotaTokenLimit?: number | null,
   ) {
     const admin = await this.requireAdminTenant(tenantId);
     if (
@@ -67,8 +68,15 @@ export class PlatformPlansService {
       });
       const updated = await tx.platformPlanModule.upsert({
         where: { packId },
-        create: { packId, modules },
-        update: { modules },
+        create: {
+          packId,
+          modules,
+          aiQuotaTokenLimit: aiQuotaTokenLimit ?? null,
+        },
+        update: {
+          modules,
+          ...(aiQuotaTokenLimit !== undefined ? { aiQuotaTokenLimit } : {}),
+        },
       });
       await this.audit.recordInTx(tx, {
         tenantId: admin.id,
@@ -76,11 +84,64 @@ export class PlatformPlansService {
         action: 'platform_plan.modules.update',
         entityType: 'platform_plan',
         entityId: packId,
-        before: before ? { modules: before.modules } : null,
-        after: { modules: updated.modules },
+        before: before
+          ? {
+              modules: before.modules,
+              aiQuotaTokenLimit: before.aiQuotaTokenLimit,
+            }
+          : null,
+        after: {
+          modules: updated.modules,
+          aiQuotaTokenLimit: updated.aiQuotaTokenLimit,
+        },
       });
-      return { packId: updated.packId, modules: updated.modules };
+      return {
+        packId: updated.packId,
+        modules: updated.modules,
+        aiQuotaTokenLimit: updated.aiQuotaTokenLimit,
+      };
     });
+  }
+
+  async getTenantAiQuotaTokenLimit(tenantId: string): Promise<number | null> {
+    const admin = await this.prisma.tenant.findUnique({
+      where: { slug: 'admin' },
+      select: { id: true },
+    });
+    if (!admin) return null;
+
+    const now = new Date();
+    const live = await this.prisma.contract.findFirst({
+      where: {
+        tenantId,
+        contractType: ContractType.TENANT,
+        status: ContractStatus.ACTIVE,
+        startsAt: { lte: now },
+        OR: [{ endsAt: null }, { endsAt: { gt: now } }],
+      },
+      orderBy: { startsAt: 'desc' },
+      select: { packId: true },
+    });
+    const contract =
+      live ??
+      (await this.prisma.contract.findFirst({
+        where: { tenantId, contractType: ContractType.TENANT },
+        orderBy: { endsAt: 'desc' },
+        select: { packId: true },
+      }));
+    if (!contract) return null;
+
+    const pack = await this.prisma.pack.findFirst({
+      where: { id: contract.packId, tenantId: admin.id, originServiceId: null },
+      select: { id: true },
+    });
+    if (!pack) return null;
+
+    const plan = await this.prisma.platformPlanModule.findUnique({
+      where: { packId: contract.packId },
+      select: { aiQuotaTokenLimit: true },
+    });
+    return plan?.aiQuotaTokenLimit ?? null;
   }
 
   async getTenantModules(tenantId: string): Promise<string[]> {
