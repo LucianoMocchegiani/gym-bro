@@ -137,7 +137,7 @@ export function AttemptsList({
             <span>
               {formatAccessReason(a.reasonCode)}
               {' · '}
-              {formatAccessChannel(a.channel)}
+              {formatAccessChannel(a.channel, a.note)}
               {a.motiveCode ? ` · ${a.motiveCode}` : ''}
             </span>
             <time dateTime={a.createdAt}>
