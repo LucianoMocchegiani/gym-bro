@@ -249,7 +249,7 @@ function ArqueoInner() {
                   className="primary"
                   disabled={reconcileBusy}
                 >
-                  {reconcileBusy ? 'Cerrando…' : 'Cerrar cierre'}
+                  {reconcileBusy ? 'Cerrando…' : 'Cerrar día'}
                 </button>
               </form>
             )}
@@ -271,11 +271,11 @@ function ArqueoInner() {
 
       <ConfirmDialog
         open={reconcileConfirm}
-        title="Cerrar cierre del día"
+        title="Cerrar día"
         description={`¿Confirmar cierre con ${formatMoney(
           Number(declaredAmount) || 0,
         )}? Solo se puede una vez por día.`}
-        confirmLabel="Cerrar cierre"
+        confirmLabel="Cerrar día"
         busy={reconcileBusy}
         onConfirm={() => {
           setReconcileConfirm(false);
