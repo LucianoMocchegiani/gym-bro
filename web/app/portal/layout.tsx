@@ -33,6 +33,7 @@ export default async function PortalLayout({
           slug={site.slug}
           gymName={site.catalog.tenant.name}
           brandColor={color}
+          brandInk={site.catalog.site?.buttonTextColor ?? null}
           brandIcon={site.catalog.site?.brandIcon ?? null}
           socialLinks={site.catalog.site?.socialLinks}
           showPlans={site.catalog.hasPlans}

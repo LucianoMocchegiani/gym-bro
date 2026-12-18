@@ -113,6 +113,7 @@ export function SiteEditor({
     : undefined;
   const brandStyle = siteBrandStyle(
     draft.themeColor || SITE_DEFAULT_PRIMARY_COLOR,
+    draft.buttonTextColor,
   ) as CSSProperties;
 
   function setHero(patch: Partial<DraftHero>) {
@@ -280,6 +281,47 @@ export function SiteEditor({
             Se adapta a los temas claro y oscuro. El verde Faciliter queda como
             predeterminado.
           </p>
+          <div className="site-field">
+            <span className="site-field-head">Texto de los botones</span>
+            <div className="site-swatches">
+              <button
+                type="button"
+                className="site-swatch is-none"
+                aria-pressed={draft.buttonTextColor === ''}
+                disabled={disabled}
+                onClick={() => setDraft((d) => ({ ...d, buttonTextColor: '' }))}
+              >
+                Automático
+              </button>
+              {['#0a0a0a', '#ffffff'].map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  className="site-swatch"
+                  style={{ background: color }}
+                  aria-label={`Texto ${color === '#ffffff' ? 'blanco' : 'negro'}`}
+                  aria-pressed={draft.buttonTextColor === color}
+                  disabled={disabled}
+                  onClick={() =>
+                    setDraft((d) => ({ ...d, buttonTextColor: color }))
+                  }
+                />
+              ))}
+              <input
+                type="color"
+                className="site-swatch-picker"
+                aria-label="Otro color de texto"
+                value={draft.buttonTextColor || '#0a0a0a'}
+                disabled={disabled}
+                onChange={(e) =>
+                  setDraft((d) => ({
+                    ...d,
+                    buttonTextColor: e.target.value.toLowerCase(),
+                  }))
+                }
+              />
+            </div>
+          </div>
         </Panel>
 
         <Panel

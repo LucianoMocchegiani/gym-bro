@@ -25,3 +25,9 @@ test('button text keeps WCAG AA contrast on light, dark and saturated brand colo
 test('invalid saved colors fall back to the Faciliter default', () => {
   assert.equal(siteBrandStyle('url(javascript:alert(1))')['--site-primary'], '#a3e635');
 });
+
+test('button text color defaults to the automatic one and ignores invalid values', () => {
+  assert.equal(siteBrandStyle('#a3e635')['--site-button-ink'], undefined);
+  assert.equal(siteBrandStyle('#a3e635', 'red')['--site-button-ink'], undefined);
+  assert.equal(siteBrandStyle('#a3e635', '#FFFFFF')['--site-button-ink'], '#ffffff');
+});

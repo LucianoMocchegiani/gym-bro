@@ -11,7 +11,7 @@ import type {
   SiteSocialLinksDto,
   SiteThemeColorsDto,
 } from './dto/tenant-site.dto';
-import { siteContrastIssue } from './site-contrast';
+import { siteButtonInkIssue, siteContrastIssue } from './site-contrast';
 import { SITE_LIMITS } from './tenant-site.constants';
 import { SITE_DEFAULT_PRIMARY_COLOR } from './tenant-site.types';
 import type {
@@ -80,6 +80,11 @@ function fromStored(raw: Prisma.JsonValue): TenantSiteContent {
       : SITE_DEFAULT_PRIMARY_COLOR;
   return {
     themeColor,
+    buttonTextColor:
+      typeof content.buttonTextColor === 'string' &&
+      HEX_COLOR.test(content.buttonTextColor)
+        ? content.buttonTextColor.toLowerCase()
+        : null,
     brandIcon: typeof content.brandIcon === 'string' ? content.brandIcon : null,
     contactEmail:
       typeof content.contactEmail === 'string' ? content.contactEmail : null,
@@ -243,6 +248,16 @@ export class TenantSiteService {
       dto.themeColor?.toLowerCase() ??
       existing?.themeColor ??
       SITE_DEFAULT_PRIMARY_COLOR;
+    const buttonTextColor =
+      dto.buttonTextColor === undefined
+        ? (existing?.buttonTextColor ?? null)
+        : (clean(dto.buttonTextColor)?.toLowerCase() ?? null);
+    if (buttonTextColor) {
+      const issue = siteButtonInkIssue(themeColor, buttonTextColor);
+      if (issue) {
+        throw new BadRequestException(issue);
+      }
+    }
     const iconUrl =
       dto.brandIcon === undefined
         ? (existing?.brandIcon ?? null)
@@ -259,6 +274,7 @@ export class TenantSiteService {
         : (existing?.landingCustomized ?? false);
     return {
       themeColor,
+      buttonTextColor,
       brandIcon,
       contactEmail,
       socialLinks,
@@ -460,6 +476,7 @@ export class TenantSiteService {
     }
     return {
       themeColor: content.themeColor ?? SITE_DEFAULT_PRIMARY_COLOR,
+      buttonTextColor: content.buttonTextColor ?? null,
       heroTitle: content.hero.title,
       sliders: content.sliders.map((s) => ({
         title: s.title,

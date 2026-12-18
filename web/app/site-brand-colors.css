@@ -27,6 +27,14 @@
   border-color: var(--site-primary);
 }
 
+/* Texto de los botones fuertes: lo elige el gym; el resto sigue automático. */
+.gym-site-branded .mkt-btn-primary,
+.gym-site-branded button.primary,
+.gym-site-branded .btn:not(.ghost):not(.danger),
+.gym-site-branded .catalog-add {
+  color: var(--site-button-ink, var(--site-primary-ink));
+}
+
 .gym-site-branded .mkt-check {
   background: var(--site-primary);
   color: var(--site-primary-ink);
