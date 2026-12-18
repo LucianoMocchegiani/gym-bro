@@ -31,6 +31,7 @@ const EXPECTED_TOOLS = [
   'get_reports_summary',
   'get_role',
   'get_session',
+  'list_access_attempts',
   'list_debit_mandates',
   'list_expenses',
   'list_packs',

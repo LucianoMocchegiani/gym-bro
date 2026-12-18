@@ -34,6 +34,7 @@ describe('MCP tool modules', () => {
     const tools = await listTools({ modules: ['club', 'ecommerce'] });
     assert.ok(tools.has('search_members'));
     assert.ok(tools.has('get_member_reports_summary'));
+    assert.ok(tools.has('list_access_attempts'));
     assert.ok(tools.has('get_help'));
   });
 
