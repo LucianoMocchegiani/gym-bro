@@ -79,6 +79,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/dashboard/web', label: 'Web pública' },
       { href: '/dashboard/plan', label: 'Plan / Uso' },
       { href: '/dashboard/planes', label: 'Planes y módulos' },
+      { href: '/dashboard/actividad', label: 'Actividad' },
       { href: '/dashboard/auditoria', label: 'Auditoría' },
       { href: '/dashboard/ads', label: 'Faciliter Ads' },
     ],
@@ -101,6 +102,7 @@ function navGroupsForTenant(slug: string | null): NavGroup[] {
       } else if (
         item.href === '/dashboard/tenants' ||
         item.href === '/dashboard/planes' ||
+        item.href === '/dashboard/actividad' ||
         item.href === '/dashboard/ads'
       ) {
         return false;
