@@ -1,0 +1,16 @@
+/// Contador diario de peticiones a la API por tenant y superficie (métricas).
+///
+/// @remarks Sin IP, URL ni identidad: solo el contador agregado. `surface` =
+/// DASHBOARD | PORTAL | PUBLIC_WEB; `actor` = STAFF | MEMBER | ANON.
+model ActivityDaily {
+  tenantId String   @map("tenant_id") @db.Uuid
+  day      DateTime @map("day") @db.Date
+  surface  String
+  actor    String
+  requests Int      @default(0)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, day, surface, actor])
+  @@map("activity_daily")
+}

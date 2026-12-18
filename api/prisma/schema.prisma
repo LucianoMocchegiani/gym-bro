@@ -236,6 +236,7 @@ model Tenant {
   notificationTemplates     NotificationTemplate[]
   notificationPreferences   NotificationPreference[]
   notifications             Notification[]
+  activityDaily             ActivityDaily[]
 
   @@index([ownerIdentityId])
   @@map("tenants")
