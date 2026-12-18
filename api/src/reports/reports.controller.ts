@@ -2,9 +2,10 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { RequirePermission } from '../roles/decorators/require-permission.decorator';
 import { CurrentTenant } from '../tenant/decorators/current-tenant.decorator';
 import { RequireTenantAuth } from '../tenant/decorators/require-tenant-auth.decorator';
+import { ReportsSeriesQueryDto } from './dto/reports-series-query.dto';
 import { ReportsSummaryQueryDto } from './dto/reports-summary-query.dto';
 import { ReportsService } from './reports.service';
-import { ReportsSummary } from './reports.types';
+import { ReportsSeries, ReportsSummary } from './reports.types';
 
 /**
  * Reportes mínimos del gym (staff).
@@ -26,6 +27,21 @@ export class ReportsController {
       tenantId,
       query.from,
       query.to,
+      query.memberId,
+    );
+  }
+
+  @Get('series')
+  @RequirePermission('reports.read')
+  series(
+    @CurrentTenant() tenantId: string,
+    @Query() query: ReportsSeriesQueryDto,
+  ): Promise<ReportsSeries> {
+    return this.reports.getSeries(
+      tenantId,
+      query.from,
+      query.to,
+      query.granularity,
       query.memberId,
     );
   }

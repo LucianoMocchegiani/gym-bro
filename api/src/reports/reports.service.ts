@@ -6,7 +6,12 @@ import {
   PaymentMethod,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { ReportsSummary } from './reports.types';
+import { ReportsSummary, ReportsSeries } from './reports.types';
+import {
+  buildSeriesBuckets,
+  seriesBucketKeys,
+  type ReportSeriesGranularity,
+} from './reports-series';
 import {
   LEDGER_MOVEMENT_INCLUDE,
   buildLedgerRows,
@@ -147,6 +152,43 @@ export class ReportsService {
         transactions,
         transactionCount: transactions.length,
       },
+    };
+  }
+
+  /**
+   * Serie en baldes (`day|week|month|year`) con la misma fuente y el mismo
+   * filtro que `getSummary`, para que la suma cierre con los totales.
+   */
+  async getSeries(
+    tenantId: string,
+    fromYmd?: string,
+    toYmd?: string,
+    granularity: ReportSeriesGranularity = 'month',
+    memberId?: string,
+  ): Promise<ReportsSeries> {
+    const today = this.businessYmd(new Date());
+    const from = fromYmd ?? `${today.slice(0, 7)}-01`;
+    const to = toYmd ?? today;
+    this.assertValidRange(from, to);
+
+    const fromDate = this.parseBusinessDate(from);
+    const toDate = this.parseBusinessDate(to);
+    const keys = seriesBucketKeys(fromDate, toDate, granularity);
+    const rows = await this.prisma.cashMovement.findMany({
+      where: {
+        tenantId,
+        businessDate: { gte: fromDate, lte: toDate },
+        ...(memberId ? { memberId } : {}),
+      },
+      select: { businessDate: true, kind: true, amount: true },
+    });
+
+    return {
+      from,
+      to,
+      timezone: REPORTS_TIMEZONE,
+      granularity,
+      buckets: buildSeriesBuckets(keys, granularity, rows),
     };
   }
 

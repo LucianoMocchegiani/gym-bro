@@ -41,6 +41,48 @@ export type ReportsSummary = {
   };
 };
 
+export const REPORT_SERIES_GRANULARITIES = ['day', 'week', 'month', 'year'] as const;
+
+export type ReportSeriesGranularity = (typeof REPORT_SERIES_GRANULARITIES)[number];
+
+export type ReportSeriesBucket = {
+  bucket: string;
+  income: number;
+  refunded: number;
+  net: number;
+};
+
+export type ReportsSeries = {
+  from: string;
+  to: string;
+  timezone: 'America/Argentina/Buenos_Aires';
+  granularity: ReportSeriesGranularity;
+  buckets: ReportSeriesBucket[];
+};
+
+/**
+ * Serie en baldes (misma fuente y filtro que `summary`: la suma cierra).
+ */
+export function getReportsSeries(input: {
+  from?: string;
+  to?: string;
+  granularity: ReportSeriesGranularity;
+  memberId?: string;
+}): Promise<ReportsSeries> {
+  const params = new URLSearchParams();
+  params.set('granularity', input.granularity);
+  if (input.from) {
+    params.set('from', input.from);
+  }
+  if (input.to) {
+    params.set('to', input.to);
+  }
+  if (input.memberId) {
+    params.set('memberId', input.memberId);
+  }
+  return apiRequest<ReportsSeries>(`/reports/series?${params.toString()}`);
+}
+
 /**
  * Resumen de reportes. Default API: mes calendario actual (BA).
  */
