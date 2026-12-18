@@ -4,8 +4,11 @@ export const PLATFORM_TRIAL_DAYS = 30;
 /** Gracia tras vencimiento / alta sin plan, antes del modo limitado. */
 export const PLATFORM_ACCESS_GRACE_DAYS = 3;
 
+/** Cuota mensual de IA para tenants sin plan vigente o pasada la gracia. */
+export const DEFAULT_AI_QUOTA_TOKEN_LIMIT = 200_000;
+
 /**
- * Tenants que nunca entran en modo limitado (seed).
+ * Tenants que nunca entran en modo limitado ni tienen tope de IA (seed).
  * Demo `gym-de-prueba` y plataforma `admin`.
  */
 export const PLATFORM_UNLIMITED_TENANT_IDS: ReadonlySet<string> = new Set([

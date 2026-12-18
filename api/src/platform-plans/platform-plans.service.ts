@@ -7,6 +7,12 @@ import {
 import { ContractStatus, ContractType } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  DEFAULT_AI_QUOTA_TOKEN_LIMIT,
+  PLATFORM_ACCESS_GRACE_DAYS,
+  PLATFORM_UNLIMITED_TENANT_IDS,
+  addCalendarDays,
+} from '../tenants/platform-trial';
 
 const MODULE_KEY = /^[a-z][a-z0-9-]{0,39}$/;
 
@@ -103,12 +109,15 @@ export class PlatformPlansService {
     });
   }
 
+  /**
+   * Límite mensual de IA del tenant. `null` = sin límite (solo allowlist de
+   * plataforma demo/admin y planes que lo dejan vacío a propósito).
+   *
+   * @remarks Sin plan vigente, fuera de la gracia o plan sin configurar cae
+   * al default acotado; nunca queda ilimitado por ausencia de datos.
+   */
   async getTenantAiQuotaTokenLimit(tenantId: string): Promise<number | null> {
-    const admin = await this.prisma.tenant.findUnique({
-      where: { slug: 'admin' },
-      select: { id: true },
-    });
-    if (!admin) return null;
+    if (PLATFORM_UNLIMITED_TENANT_IDS.has(tenantId)) return null;
 
     const now = new Date();
     const live = await this.prisma.contract.findFirst({
@@ -122,26 +131,41 @@ export class PlatformPlansService {
       orderBy: { startsAt: 'desc' },
       select: { packId: true },
     });
-    const contract =
-      live ??
-      (await this.prisma.contract.findFirst({
+    if (!live) {
+      const last = await this.prisma.contract.findFirst({
         where: { tenantId, contractType: ContractType.TENANT },
         orderBy: { endsAt: 'desc' },
-        select: { packId: true },
-      }));
-    if (!contract) return null;
+        select: { packId: true, endsAt: true, startsAt: true },
+      });
+      if (!last) return DEFAULT_AI_QUOTA_TOKEN_LIMIT;
+      const anchor = last.endsAt ?? last.startsAt;
+      const graceEnds = addCalendarDays(anchor, PLATFORM_ACCESS_GRACE_DAYS);
+      if (now.getTime() > graceEnds.getTime()) {
+        return DEFAULT_AI_QUOTA_TOKEN_LIMIT;
+      }
+      return this.planQuota(last.packId);
+    }
+    return this.planQuota(live.packId);
+  }
 
-    const pack = await this.prisma.pack.findFirst({
-      where: { id: contract.packId, tenantId: admin.id, originServiceId: null },
+  private async planQuota(packId: string): Promise<number | null> {
+    const admin = await this.prisma.tenant.findUnique({
+      where: { slug: 'admin' },
       select: { id: true },
     });
-    if (!pack) return null;
+    if (!admin) return DEFAULT_AI_QUOTA_TOKEN_LIMIT;
+
+    const pack = await this.prisma.pack.findFirst({
+      where: { id: packId, tenantId: admin.id, originServiceId: null },
+      select: { id: true },
+    });
+    if (!pack) return DEFAULT_AI_QUOTA_TOKEN_LIMIT;
 
     const plan = await this.prisma.platformPlanModule.findUnique({
-      where: { packId: contract.packId },
+      where: { packId },
       select: { aiQuotaTokenLimit: true },
     });
-    return plan?.aiQuotaTokenLimit ?? null;
+    return plan ? plan.aiQuotaTokenLimit : DEFAULT_AI_QUOTA_TOKEN_LIMIT;
   }
 
   async getTenantModules(tenantId: string): Promise<string[]> {
