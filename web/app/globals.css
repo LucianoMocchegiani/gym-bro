@@ -1237,11 +1237,16 @@ button.row-icon-btn:disabled {
   font-size: 0.95rem;
 }
 
-.site-issues {
+.site-issues,
+.site-warnings {
   margin: 0 0 0.75rem;
   padding-left: 1.1rem;
   color: var(--danger);
   font-size: 0.85rem;
+}
+
+.site-warnings {
+  color: var(--accent-secondary);
 }
 
 @media (max-width: 1000px) {

@@ -34,8 +34,6 @@ export const SITE_OVERLAY_ALPHA: Record<SiteOverlay, number> = {
 };
 
 export const SITE_MIN_TITLE_CONTRAST = 3;
-/** El texto de los botones es texto normal: WCAG AA. */
-export const SITE_MIN_BUTTON_CONTRAST = 4.5;
 
 type Rgb = [number, number, number];
 
@@ -99,23 +97,6 @@ export function siteContrastIssue(
     return hasImage
       ? 'El color del título no se va a leer sobre la imagen: probá otro color, otro tono o una capa más fuerte'
       : 'El color del título no se va a leer sobre el fondo: probá otro color u otro tono';
-  }
-  return null;
-}
-
-/**
- * Mensaje para el staff si el texto elegido para los botones no se lee sobre el
- * color principal; null si está bien.
- */
-export function siteButtonInkIssue(
-  primary: string,
-  ink: string,
-): string | null {
-  if (!isSiteHex(ink)) {
-    return 'El color del texto de los botones tiene que ser #rrggbb';
-  }
-  if (contrast(toRgb(ink), toRgb(primary)) < SITE_MIN_BUTTON_CONTRAST) {
-    return 'El color del texto de los botones no se va a leer sobre el color principal: probá otro color';
   }
   return null;
 }

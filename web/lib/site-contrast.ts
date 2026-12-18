@@ -7,8 +7,9 @@ import type {
 /**
  * Colores de la web del gym y chequeo de legibilidad (RN-CTA-010).
  *
- * @remarks Copia exacta de `api/src/tenant-site/site-contrast.ts` (la API
- * rechaza lo mismo que acá se avisa): cambiar los dos juntos.
+ * @remarks Copia de `api/src/tenant-site/site-contrast.ts` (la API rechaza lo
+ * mismo que acá se avisa): cambiar los dos juntos. `siteButtonInkIssue` es
+ * solo un aviso del editor, no lo valida la API.
  *
  * Con imagen, el peor caso es una foto toda blanca (texto claro) o toda negra
  * (texto oscuro). Las capas están calculadas para que el texto del cuerpo

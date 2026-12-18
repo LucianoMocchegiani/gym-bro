@@ -265,6 +265,18 @@ function pushContrastIssues(
 }
 
 /**
+ * Aviso que no impide publicar: el texto de los botones no se lee sobre el
+ * color principal. La API lo acepta igual.
+ */
+export function draftWarnings(draft: SiteDraft): string[] {
+  const buttonInk = orNull(draft.buttonTextColor);
+  const warning = buttonInk
+    ? siteButtonInkIssue(draft.themeColor, buttonInk)
+    : null;
+  return warning ? [warning] : [];
+}
+
+/**
  * Lo mismo que rechaza la API, para avisar antes de publicar.
  *
  * @returns Mensajes con ubicación («Slider 1, slide 2: …»); vacío = ok.
@@ -272,13 +284,6 @@ function pushContrastIssues(
 export function draftIssues(draft: SiteDraft): string[] {
   const issues: string[] = [];
   const L = SITE_LIMITS;
-  const buttonInk = orNull(draft.buttonTextColor);
-  if (buttonInk) {
-    const inkIssue = siteButtonInkIssue(draft.themeColor, buttonInk);
-    if (inkIssue) {
-      issues.push(inkIssue);
-    }
-  }
   if (draft.hero.title.trim().length < L.heroTitle.min) {
     issues.push(
       `Portada: el título necesita al menos ${L.heroTitle.min} caracteres`,
