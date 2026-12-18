@@ -251,7 +251,7 @@ export class TenantSiteService {
     const buttonTextColor =
       dto.buttonTextColor === undefined
         ? (existing?.buttonTextColor ?? null)
-        : clean(dto.buttonTextColor)?.toLowerCase() ?? null;
+        : (clean(dto.buttonTextColor)?.toLowerCase() ?? null);
     if (buttonTextColor) {
       const issue = siteButtonInkIssue(themeColor, buttonTextColor);
       if (issue) {

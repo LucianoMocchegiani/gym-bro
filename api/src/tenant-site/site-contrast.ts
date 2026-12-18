@@ -107,7 +107,10 @@ export function siteContrastIssue(
  * Mensaje para el staff si el texto elegido para los botones no se lee sobre el
  * color principal; null si está bien.
  */
-export function siteButtonInkIssue(primary: string, ink: string): string | null {
+export function siteButtonInkIssue(
+  primary: string,
+  ink: string,
+): string | null {
   if (!isSiteHex(ink)) {
     return 'El color del texto de los botones tiene que ser #rrggbb';
   }
