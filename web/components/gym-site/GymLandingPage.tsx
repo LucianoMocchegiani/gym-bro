@@ -69,6 +69,7 @@ export function GymLandingPage({
       slug={tenant.slug}
       gymName={tenant.name}
       brandColor={site?.themeColor ?? SITE_DEFAULT_PRIMARY_COLOR}
+      brandInk={site?.buttonTextColor ?? null}
       brandIcon={site?.brandIcon ?? null}
       socialLinks={site?.socialLinks}
       contactEmail={site?.contactEmail ?? null}

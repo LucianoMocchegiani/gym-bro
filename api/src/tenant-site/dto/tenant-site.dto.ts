@@ -184,6 +184,12 @@ export class PutTenantSiteDto {
   @Matches(HEX_COLOR, { message: 'themeColor must be #rrggbb' })
   themeColor?: string | null;
 
+  /** Color del texto de los botones; null = lo elige la web por contraste. */
+  @IsOptional()
+  @IsString()
+  @Matches(HEX_COLOR, { message: 'buttonTextColor must be #rrggbb' })
+  buttonTextColor?: string | null;
+
   /** Ícono público subido a la carpeta `site`; si se omite, se conserva. */
   @IsOptional()
   @IsString()
