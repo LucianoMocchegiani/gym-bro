@@ -191,20 +191,22 @@ describe('TenantSiteService brand configuration compatibility', () => {
     );
   });
 
-  it('rejects a button text color that cannot be read', async () => {
-    const { service } = setup(null);
+  it('saves a button text color even if it cannot be read', async () => {
+    const { service, getUpsertedContent } = setup(null);
 
-    await expect(
-      service.put(
-        'tenant-id',
-        {
-          ...dtoWithoutThemeColor(),
-          themeColor: '#a3e635',
-          buttonTextColor: '#ffffff',
-        },
-        { profileType: 'STAFF', userId: 'staff-id' },
-      ),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    await service.put(
+      'tenant-id',
+      {
+        ...dtoWithoutThemeColor(),
+        themeColor: '#a3e635',
+        buttonTextColor: '#ffffff',
+      },
+      { profileType: 'STAFF', userId: 'staff-id' },
+    );
+
+    expect(getUpsertedContent()).toEqual(
+      expect.objectContaining({ buttonTextColor: '#ffffff' }),
+    );
   });
 
   it('keeps the saved button text color when a client omits it', async () => {

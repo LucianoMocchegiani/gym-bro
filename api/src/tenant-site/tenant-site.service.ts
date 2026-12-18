@@ -11,7 +11,7 @@ import type {
   SiteSocialLinksDto,
   SiteThemeColorsDto,
 } from './dto/tenant-site.dto';
-import { siteButtonInkIssue, siteContrastIssue } from './site-contrast';
+import { siteContrastIssue } from './site-contrast';
 import { SITE_LIMITS } from './tenant-site.constants';
 import { SITE_DEFAULT_PRIMARY_COLOR } from './tenant-site.types';
 import type {
@@ -252,12 +252,6 @@ export class TenantSiteService {
       dto.buttonTextColor === undefined
         ? (existing?.buttonTextColor ?? null)
         : (clean(dto.buttonTextColor)?.toLowerCase() ?? null);
-    if (buttonTextColor) {
-      const issue = siteButtonInkIssue(themeColor, buttonTextColor);
-      if (issue) {
-        throw new BadRequestException(issue);
-      }
-    }
     const iconUrl =
       dto.brandIcon === undefined
         ? (existing?.brandIcon ?? null)

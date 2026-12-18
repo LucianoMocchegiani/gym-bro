@@ -23,6 +23,7 @@ import {
   draftFromContent,
   draftIssues,
   draftToContent,
+  draftWarnings,
   mapDraftImages,
   newSlide,
   newSlider,
@@ -107,6 +108,7 @@ export function SiteEditor({
 
   const disabled = !canWrite || busy;
   const issues = draftIssues(draft);
+  const warnings = draftWarnings(draft);
   const preview = draftToContent(draft, previewUrl);
   const previewSlide = selected
     ? preview.sliders[selected.slider]?.slides[selected.slide]
@@ -534,6 +536,13 @@ export function SiteEditor({
             <ul className="site-issues">
               {issues.map((issue) => (
                 <li key={issue}>{issue}</li>
+              ))}
+            </ul>
+          ) : null}
+          {warnings.length > 0 ? (
+            <ul className="site-warnings">
+              {warnings.map((warning) => (
+                <li key={warning}>{warning}</li>
               ))}
             </ul>
           ) : null}
