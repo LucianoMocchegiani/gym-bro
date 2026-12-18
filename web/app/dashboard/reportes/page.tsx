@@ -159,6 +159,47 @@ function ReportesInner() {
         </p>
       }
     >
+      <ListToolbar hint="Cobros y devoluciones del rango. Afiliados y packs son estado actual.">
+        <form className="toolbar-field search-form" onSubmit={onApply}>
+          <label>
+            Desde
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              required
+            />
+          </label>
+          <label>
+            Hasta
+            <input
+              type="date"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              required
+            />
+          </label>
+          <MemberPicker
+            value={memberId}
+            onChange={setMemberId}
+            label="Afiliado"
+            placeholder="Todos"
+          />
+          {appliedMemberId ? (
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={clearMemberFilter}
+            >
+              Limpiar filtro
+            </button>
+          ) : null}
+          <button type="submit" className="btn ghost" disabled={loading}>
+            Aplicar
+          </button>
+        </form>
+      </ListToolbar>
+
       {loading ? <SkeletonCards count={3} /> : null}
       {data && !loading ? (
         <div className="stat-row">
@@ -250,47 +291,6 @@ function ReportesInner() {
           )}
         </Panel>
       ) : null}
-
-      <ListToolbar hint="Cobros y devoluciones del rango. Afiliados y packs son estado actual.">
-        <form className="toolbar-field search-form" onSubmit={onApply}>
-          <label>
-            Desde
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              required
-            />
-          </label>
-          <label>
-            Hasta
-            <input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              required
-            />
-          </label>
-          <MemberPicker
-            value={memberId}
-            onChange={setMemberId}
-            label="Afiliado"
-            placeholder="Todos"
-          />
-          {appliedMemberId ? (
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={clearMemberFilter}
-            >
-              Limpiar filtro
-            </button>
-          ) : null}
-          <button type="submit" className="btn ghost" disabled={loading}>
-            Aplicar
-          </button>
-        </form>
-      </ListToolbar>
 
       <MoneyMovementsTable
         rows={transactions}

@@ -21,7 +21,8 @@
     "test:chat-links": "node --experimental-strip-types --test lib/chat/links.test.mjs",
     "test:chat-tool-label": "node --experimental-strip-types --test lib/chat/tool-label.test.mjs",
     "test:caja-catalog": "node --experimental-strip-types --test lib/caja-catalog.test.mjs",
-    "test:access-labels": "node --experimental-strip-types --test lib/access-labels.test.mjs"
+    "test:access-labels": "node --experimental-strip-types --test lib/access-labels.test.mjs",
+    "test:report-buckets": "node --experimental-strip-types --test lib/report-buckets.test.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.3",
