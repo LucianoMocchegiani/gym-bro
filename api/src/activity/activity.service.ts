@@ -1,11 +1,20 @@
-import { Injectable, OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  OnApplicationShutdown,
+  OnModuleInit,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   businessYmdOf,
   formatBusinessDate,
   parseBusinessDate,
 } from '../common/business-date';
-import { ActivityActor, ActivityHit, ActivityRow, ActivitySurface } from './activity.types';
+import {
+  ActivityActor,
+  ActivityHit,
+  ActivityRow,
+  ActivitySurface,
+} from './activity.types';
 
 const FLUSH_MS = 30_000;
 
@@ -40,7 +49,8 @@ export class ActivityService implements OnModuleInit, OnApplicationShutdown {
 
   /** Clasifica y acumula una petición; nunca propaga errores al request. */
   async record(hit: ActivityHit): Promise<void> {
-    const tenantId = hit.tenantId ?? (hit.slug ? await this.resolveSlug(hit.slug) : null);
+    const tenantId =
+      hit.tenantId ?? (hit.slug ? await this.resolveSlug(hit.slug) : null);
     if (!tenantId) return;
     const day = businessYmdOf(new Date());
     const key = `${tenantId}|${day}|${hit.surface}|${hit.actor}`;
@@ -49,7 +59,13 @@ export class ActivityService implements OnModuleInit, OnApplicationShutdown {
       current.requests += 1;
       return;
     }
-    this.buffer.set(key, { tenantId, day, surface: hit.surface, actor: hit.actor, requests: 1 });
+    this.buffer.set(key, {
+      tenantId,
+      day,
+      surface: hit.surface,
+      actor: hit.actor,
+      requests: 1,
+    });
   }
 
   /** Vuelca el buffer a la tabla de contadores. */
