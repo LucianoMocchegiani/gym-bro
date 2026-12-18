@@ -1,6 +1,12 @@
 import { ActivityHit } from './activity.types';
 
-/** Rutas públicas con slug del gym (web pública `{slug}/` y avisos). */
+/**
+ * Rutas públicas con slug del gym (web pública `{slug}/` y avisos).
+ *
+ * @remarks `path` es la ruta montada, así que incluye el prefijo global `api`.
+ * Una entrada acá cuenta peticiones de SSR (cada render del catálogo y cada
+ * ícono), no visitantes: un mismo visitante puede sumar 2-3.
+ */
 const PUBLIC_SLUG_ROUTES = [
   /^\/api\/public\/tenants\/by-slug\/([^/]+)/,
   /^\/api\/ads\/serve\/([^/]+)/,

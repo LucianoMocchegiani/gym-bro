@@ -4,7 +4,7 @@
 
 ## Fuentes de verdad
 
-- Negocio: [`api/prisma/schema.prisma`](../api/prisma/schema.prisma), junto con [`ads.prisma`](../api/prisma/ads.prisma) y [`mercadopago-qr.prisma`](../api/prisma/mercadopago-qr.prisma).
+- Negocio: [`api/prisma/schema.prisma`](../api/prisma/schema.prisma), junto con [`ads.prisma`](../api/prisma/ads.prisma), [`mercadopago-qr.prisma`](../api/prisma/mercadopago-qr.prisma) y [`activity.prisma`](../api/prisma/activity.prisma).
 - Historial: [`api/prisma/migrations/`](../api/prisma/migrations/).
 - Chat: [`chat-api/prisma/schema.prisma`](../chat-api/prisma/schema.prisma), en una base separada.
 - El documento detallado anterior, [`09-esquema-db.md`](./09-esquema-db.md), conserva las descripciones extensas de tablas y reglas; sus tablas de migraciones no incluyen los cambios recientes listados abajo.
@@ -50,6 +50,7 @@ erDiagram
   tenants ||--o{ access_identity_links : vincula
   tenants ||--o{ notifications : notifica
   ad_campaigns ||--o{ ad_events : eventos
+  tenants ||--o{ activity_daily : mide
 ```
 
 **Lectura rápida:** `tenants` es el límite de datos de cada organización. `identities` representa la cuenta de una persona; `members` y `staff_users` son sus perfiles dentro de una organización. Catálogo, sesiones y reservas cubren la actividad; `transactions` y sus `transaction_items` representan el cobro y lo vendido. Las tablas de acceso registran intentos/vínculos; las tablas de avisos, gastos, recibos, sitios y configuración cubren la operación alrededor.
@@ -65,6 +66,7 @@ El diagrama expresa relaciones funcionales. No todas las líneas son claves for�
 | `20261008120000_mp_point_qr_orders` | Crea `mercadopago_qr_orders`: orden y datos QR asociados a la transacción; `transaction_id` y `mp_order_id` son únicos, sin FK declaradas. |
 | `20261009120000_mp_payment_discounts` | Añade a `tenant_settings` `mp_point_qr_discount_bps` (default 500 = 5 %) y `mp_link_discount_bps` (default 0). |
 | `20261010120000_pack_landing_visibility` | Añade `packs.show_on_landing`, booleano con default `true`; permite ocultar packs individuales de la web pública. |
+| `20261218120000_activity_daily` | Crea `activity_daily`: contador diario (`day` DATE, día Buenos Aires) de peticiones a la API por `(tenant_id, surface, actor)` con PK compuesta y FK a `tenants` (`ON DELETE CASCADE`). `surface` = `DASHBOARD` \| `PORTAL` \| `PUBLIC_WEB`; `actor` = `STAFF` \| `MEMBER` \| `ANON`. Sin IP, URL ni identidad. Lo alimenta un interceptor global con buffer en memoria (volcado cada 30 s) y se lee en `GET /api/tenants/platform/activity`. `PUBLIC_WEB` cuenta peticiones de SSR del catálogo público, no visitantes. |
 
 Estas migraciones complementan las áreas de identidad y perfiles, altas self-service, notificaciones, importaciones, gastos, acceso ZKTeco, sitios públicos, débitos, cobros y transferencias documentadas en la historia previa.
 
