@@ -6,6 +6,8 @@ Agent Runtime tiene su propio repositorio y ciclo de despliegue: [github.com/Luc
 
 La imagen web de GymBro usa `NEXT_PUBLIC_AGENT_RUNTIME_URL`, configurada en GitHub Actions y embebida al construir la imagen. Debe apuntar a la URL HTTPS pública de Runtime. Cambiarla requiere volver a construir/publicar la imagen web.
 
+Para consultar métricas de IA, la API de GymBro usa `AGENT_RUNTIME_USAGE_URL` (en VPS, por defecto `https://agent-runtime.faciliter.xyz/internal/usage/query`) y `RUNTIME_USAGE_QUERY_TOKEN`. Configurá el mismo secreto de al menos 32 caracteres en GymBro y Agent Runtime; mantenelo privado. El endpoint `GET /api/reports/ai-usage?from=<ISO>&to=<ISO>` requiere `reports.read`, consulta solo IDs STAFF compuestos del tenant autenticado y el rango `[from,to)`, y devuelve agregados sin contenido de chat. Sin secreto configurado responde 503. Esta pantalla muestra el consumo de usuarios STAFF, no el chat anónimo.
+
 Los límites mensuales de tokens se configuran por plan en **Sistema → Planes de la plataforma**; vacío significa sin límite. Tras aplicar la migración de GymBro, cada contrato de tenant hereda el límite de su plan. La cuota es compartida entre usuarios del tenant. Los usuarios anónimos de la landing no pasan por esta introspección y no quedan cubiertos por esta cuota.
 
 En la administración de Agent Runtime, configurá **Administración → Auth** para validar identidades contra la API pública de GymBro:

@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AdminShell } from '@/components/AdminShell';
+import { AiUsagePanel } from '@/components/AiUsagePanel';
+import { Panel } from '@/components/AdminUi';
 import { IdentityPlanActions } from '@/components/IdentityPlanActions';
 import { PlanPanel } from '@/components/PlanPanel';
 import { RequireStaff } from '@/components/RequireStaff';
@@ -96,18 +98,29 @@ function PlanInner() {
       {error ? <p className="error">{error}</p> : null}
       {!error && !plan ? <SkeletonPanel lines={6} /> : null}
       {plan ? (
-        <PlanPanel
-          plan={plan}
-          showIdentityActions={false}
-          actions={
-            <IdentityPlanActions
-              plan={plan}
-              mode="tenant"
-              permissionCodes={session?.permissionCodes}
-              impersonating={session?.impersonating}
-            />
-          }
-        />
+        <>
+          <PlanPanel
+            plan={plan}
+            showIdentityActions={false}
+            actions={
+              <IdentityPlanActions
+                plan={plan}
+                mode="tenant"
+                permissionCodes={session?.permissionCodes}
+                impersonating={session?.impersonating}
+              />
+            }
+          />
+          {session?.permissionCodes?.includes('reports.read') ? (
+            <AiUsagePanel />
+          ) : (
+            <Panel title="Uso de IA">
+              <p className="muted small">
+                Tu rol necesita el permiso de reportes para ver el consumo de IA.
+              </p>
+            </Panel>
+          )}
+        </>
       ) : null}
     </AdminShell>
   );

@@ -9,6 +9,28 @@ import type { LedgerMovementRow } from '@/lib/api/ledger';
 
 export type ReportTransactionRow = LedgerMovementRow;
 
+export type AiUsageItem = {
+  model: string;
+  outcome: 'ok' | 'aborted' | 'error';
+  turns: number;
+  turnsWithInputTokens: number;
+  turnsWithOutputTokens: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  durationMs: number;
+};
+
+export type AiUsage = {
+  from: string;
+  to: string;
+  items: AiUsageItem[];
+};
+
+export function getAiUsage(from: string, to: string): Promise<AiUsage> {
+  const params = new URLSearchParams({ from, to });
+  return apiRequest<AiUsage>(`/reports/ai-usage?${params.toString()}`);
+}
+
 export type ReportsSummary = {
   from: string;
   to: string;
