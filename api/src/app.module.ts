@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AccessModule } from './access/access.module';
 import { AdsModule } from './ads/ads.module';
+import { ActivityModule } from './activity/activity.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { PaymentRegisterModule } from './payment-register/payment-register.module';
@@ -77,6 +78,7 @@ import { UploadModule } from './upload/upload.module';
     AccessModule,
     TenantsModule,
     AuditModule,
+    ActivityModule,
     HealthModule,
     MobileAppModule,
     AccountDeletionModule,
