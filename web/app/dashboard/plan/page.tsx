@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AdminShell } from '@/components/AdminShell';
+import { AiUsagePanel } from '@/components/AiUsagePanel';
 import { IdentityPlanActions } from '@/components/IdentityPlanActions';
 import { PlanPanel } from '@/components/PlanPanel';
 import { RequireStaff } from '@/components/RequireStaff';
@@ -96,18 +97,21 @@ function PlanInner() {
       {error ? <p className="error">{error}</p> : null}
       {!error && !plan ? <SkeletonPanel lines={6} /> : null}
       {plan ? (
-        <PlanPanel
-          plan={plan}
-          showIdentityActions={false}
-          actions={
-            <IdentityPlanActions
-              plan={plan}
-              mode="tenant"
-              permissionCodes={session?.permissionCodes}
-              impersonating={session?.impersonating}
-            />
-          }
-        />
+        <>
+          <PlanPanel
+            plan={plan}
+            showIdentityActions={false}
+            actions={
+              <IdentityPlanActions
+                plan={plan}
+                mode="tenant"
+                permissionCodes={session?.permissionCodes}
+                impersonating={session?.impersonating}
+              />
+            }
+          />
+          <AiUsagePanel />
+        </>
       ) : null}
     </AdminShell>
   );

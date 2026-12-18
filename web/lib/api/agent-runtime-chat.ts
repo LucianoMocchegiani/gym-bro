@@ -78,6 +78,22 @@ function toConversation(row: RuntimeConversation): ChatConversation {
   return { ...row, tenantId: session?.tenantId ?? '' };
 }
 
+export type AiQuotaStatus = {
+  period: 'daily' | 'weekly' | 'monthly';
+  startsAt: string;
+  renewsAt: string;
+  tokenLimit: number | null;
+  usedTokens: number;
+  reservedTokens: number;
+  remainingTokens: number | null;
+  lastUpdatedAt: string | null;
+};
+
+/** Cuota de IA del ámbito de la sesión; Runtime la deriva de la introspección. */
+export async function getAiQuotaStatus(): Promise<AiQuotaStatus> {
+  return runtimeJson<AiQuotaStatus>('/v1/ai-usage');
+}
+
 export async function listRuntimeConversations(): Promise<ChatConversation[]> {
   const items: RuntimeConversation[] = [];
   let cursor: string | null = null;
