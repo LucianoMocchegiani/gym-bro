@@ -105,4 +105,14 @@ test('only staff with platform read permission see the plan editor link', () => 
     ),
     true,
   );
+  assert.equal(canAccessNavHref('/dashboard/actividad', [], 'ok', ['club']), false);
+  assert.equal(
+    canAccessNavHref(
+      '/dashboard/actividad',
+      ['platform.tenants.read'],
+      'ok',
+      ['club'],
+    ),
+    true,
+  );
 });

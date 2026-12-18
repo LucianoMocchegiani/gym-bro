@@ -71,6 +71,20 @@ export type PlatformDashboardKpis = {
   withoutActiveTenantContract: number;
 };
 
+/**
+ * Fila agregada de actividad de la API (espeja `ActivityRow`).
+ *
+ * @remarks Contadores por día BA, superficie y actor. Sin IP ni URL.
+ */
+export type PlatformActivityRow = {
+  tenantId: string;
+  tenantName: string;
+  day: string;
+  surface: 'DASHBOARD' | 'PORTAL' | 'PUBLIC_WEB';
+  actor: 'STAFF' | 'MEMBER' | 'ANON';
+  requests: number;
+};
+
 /** Ítem de carrito en venta de plataforma (solo packs). */
 export type PlatformCartItem = {
   kind: 'PACK';
@@ -161,6 +175,20 @@ export function listPlatformTenants(
  */
 export function getPlatformDashboardKpis(): Promise<PlatformDashboardKpis> {
   return apiRequest<PlatformDashboardKpis>('/tenants/platform/kpis');
+}
+
+/**
+ * Actividad de la API por organización (staff de plataforma).
+ *
+ * @remarks Sin `from`/`to` el API devuelve los últimos 30 días.
+ */
+export function getPlatformActivity(
+  range?: { from?: string; to?: string },
+): Promise<PlatformActivityRow[]> {
+  const qs = toSearchParams(range);
+  return apiRequest<PlatformActivityRow[]>(
+    `/tenants/platform/activity${qs ? `?${qs}` : ''}`,
+  );
 }
 
 /**

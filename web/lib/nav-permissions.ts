@@ -62,6 +62,7 @@ export const ADMIN_NAV_PERMISSIONS: readonly NavPermissionRule[] = [
   // Gestión de tenants y planes de plataforma: solo admin (la API exige slug).
   { href: '/dashboard/tenants', anyOf: ['platform.tenants.read'] },
   { href: '/dashboard/planes', anyOf: ['platform.tenants.read'] },
+  { href: '/dashboard/actividad', anyOf: ['platform.tenants.read'] },
 ] as const;
 
 /**
