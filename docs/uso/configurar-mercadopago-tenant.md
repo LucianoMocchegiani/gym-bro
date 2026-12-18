@@ -58,6 +58,7 @@ El botón necesita una **aplicación de plataforma** de Faciliter en MP Develope
    - `MP_OAUTH_CLIENT_ID` y `MP_OAUTH_CLIENT_SECRET`: credenciales de producción de esa app.
    - `MP_OAUTH_PKCE=false` solo si **no** habilitaste PKCE.
    - `MP_OAUTH_REDIRECT_URI` solo si la URL registrada no es la de por defecto.
+   - `MP_WEBHOOK_SECRET`: clave secreta del webhook de esa app (MP Developers → la app → **Webhooks** → Configurar notificación → clave secreta). Con ella configurada el API exige `x-signature` válido en `POST /api/webhooks/payment` y responde **401** si no coincide. Si hay más de una app (p. ej. `admin` con cuenta propia), poné las claves separadas por coma. **Vacío = no se valida la firma** (solo queda el log `[mp-webhook-unverified]` al arrancar).
    - `PUBLIC_WEB_BASE_URL` tiene que ser el apex web (`https://faciliter.xyz`): la vuelta va a `{slug}.<ese host>/config`.
 4. Reiniciá el API. Sin client id o secret, Config solo ofrece la conexión manual.
 
