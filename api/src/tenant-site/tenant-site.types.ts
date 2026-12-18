@@ -92,6 +92,8 @@ export type SiteSlider = {
 export type TenantSiteContent = {
   /** Ausente en contenido anterior; el lector le aplica el verde predeterminado. */
   themeColor?: string;
+  /** Color del texto de los botones; ausente/null = lo elige la web. */
+  buttonTextColor?: string | null;
   /** URL del ícono público del gimnasio; ausente en sitios anteriores. */
   brandIcon?: string | null;
   /** Correo de contacto; ausente en webs anteriores. */

@@ -74,6 +74,8 @@ export type SiteSlider = {
 export type TenantSiteContent = {
   /** Opcional para conservar compatibilidad con contenido de webs previas. */
   themeColor?: string;
+  /** Color del texto de los botones; ausente/null = lo elige la web. */
+  buttonTextColor?: string | null;
   /** Ícono opcional del gimnasio; URL de imagen pública subida por el tenant. */
   brandIcon?: string | null;
   /** Correo de contacto; ausente en contenido anterior. */

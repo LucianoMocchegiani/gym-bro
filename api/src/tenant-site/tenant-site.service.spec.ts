@@ -173,6 +173,55 @@ describe('TenantSiteService brand configuration compatibility', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it('saves a button text color that reads on the brand color', async () => {
+    const { service, getUpsertedContent } = setup(null);
+
+    await service.put(
+      'tenant-id',
+      {
+        ...dtoWithoutThemeColor(),
+        themeColor: '#8855cc',
+        buttonTextColor: '#FFFFFF',
+      },
+      { profileType: 'STAFF', userId: 'staff-id' },
+    );
+
+    expect(getUpsertedContent()).toEqual(
+      expect.objectContaining({ buttonTextColor: '#ffffff' }),
+    );
+  });
+
+  it('rejects a button text color that cannot be read', async () => {
+    const { service } = setup(null);
+
+    await expect(
+      service.put(
+        'tenant-id',
+        {
+          ...dtoWithoutThemeColor(),
+          themeColor: '#a3e635',
+          buttonTextColor: '#ffffff',
+        },
+        { profileType: 'STAFF', userId: 'staff-id' },
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('keeps the saved button text color when a client omits it', async () => {
+    const { service, getUpsertedContent } = setup(
+      siteContent({ themeColor: '#8855cc', buttonTextColor: '#ffffff' }),
+    );
+
+    await service.put('tenant-id', dtoWithoutThemeColor(), {
+      profileType: 'STAFF',
+      userId: 'staff-id',
+    });
+
+    expect(getUpsertedContent()).toEqual(
+      expect.objectContaining({ buttonTextColor: '#ffffff' }),
+    );
+  });
+
   it('rejects an icon not uploaded by this tenant', async () => {
     const { service } = setup(siteContent(), false);
 

@@ -85,6 +85,7 @@ export function GymSiteShell({
   gymName,
   children,
   brandColor,
+  brandInk,
   brandIcon,
   socialLinks,
   contactEmail,
@@ -96,6 +97,7 @@ export function GymSiteShell({
   gymName: string;
   children: ReactNode;
   brandColor?: string;
+  brandInk?: string | null;
   brandIcon?: string | null;
   socialLinks?: SiteSocialLinks;
   contactEmail?: string | null;
@@ -107,7 +109,7 @@ export function GymSiteShell({
     socialLinks?.[key] ? [{ key, label, href: socialLinks[key]! }] : [],
   );
   return (
-    <MarketingFrame brandColor={brandColor}>
+    <MarketingFrame brandColor={brandColor} brandInk={brandInk}>
       <header className="mkt-header mkt-header-bar">
         <Link href="/" className="mkt-brand">
           <span

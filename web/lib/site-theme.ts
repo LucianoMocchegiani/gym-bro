@@ -6,6 +6,7 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 type SiteBrandStyle = CSSProperties & {
   '--site-primary': string;
   '--site-primary-ink': string;
+  '--site-button-ink'?: string;
 };
 
 function luminance(hex: string): number {
@@ -17,16 +18,27 @@ function luminance(hex: string): number {
   return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
 }
 
-/** Chooses a readable label color and safely ignores invalid stored values. */
-export function siteBrandStyle(color: string): SiteBrandStyle {
+/**
+ * Chooses a readable label color and safely ignores invalid stored values.
+ *
+ * @param buttonInk Color de texto elegido por el gym para los botones; si no
+ * viene (o es inválido) los botones usan el claro/oscuro automático.
+ */
+export function siteBrandStyle(
+  color: string,
+  buttonInk?: string | null,
+): SiteBrandStyle {
   const primary = HEX_COLOR.test(color) ? color.toLowerCase() : DEFAULT_PRIMARY;
   const lightness = luminance(primary);
   const primaryInk =
     (lightness + 0.05) / 0.05 >= 1.05 / (lightness + 0.05)
       ? '#000000'
       : '#ffffff';
+  const ink =
+    buttonInk && HEX_COLOR.test(buttonInk) ? buttonInk.toLowerCase() : null;
   return {
     '--site-primary': primary,
     '--site-primary-ink': primaryInk,
+    ...(ink ? { '--site-button-ink': ink } : {}),
   } as SiteBrandStyle;
 }

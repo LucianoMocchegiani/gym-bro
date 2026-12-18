@@ -10,7 +10,7 @@ import {
   type SiteVisual,
   type TenantSiteContent,
 } from '@/lib/api/tenant-site';
-import { siteContrastIssue } from '@/lib/site-contrast';
+import { siteButtonInkIssue, siteContrastIssue } from '@/lib/site-contrast';
 
 /**
  * Borrador del editor «Web del gym»: textos como string (inputs) e imágenes
@@ -58,6 +58,8 @@ export type DraftSlider = { id: string; title: string; slides: DraftSlide[] };
 
 export type SiteDraft = {
   themeColor: string;
+  /** Vacío = automático (claro u oscuro según el color principal). */
+  buttonTextColor: string;
   hero: DraftHero;
   sliders: DraftSlider[];
 };
@@ -107,6 +109,7 @@ export function draftFromContent(content: TenantSiteContent | null): SiteDraft {
   if (!content) {
     return {
       themeColor: SITE_DEFAULT_PRIMARY_COLOR,
+      buttonTextColor: '',
       hero: {
         ...DEFAULT_VISUAL,
         title: 'Entrená a tu ritmo con nosotros',
@@ -117,6 +120,7 @@ export function draftFromContent(content: TenantSiteContent | null): SiteDraft {
   }
   return {
     themeColor: content.themeColor ?? SITE_DEFAULT_PRIMARY_COLOR,
+    buttonTextColor: content.buttonTextColor ?? '',
     hero: {
       ...visualFromContent(content.hero),
       title: content.hero.title,
@@ -176,6 +180,7 @@ export function draftToContent(
   };
   return {
     themeColor: draft.themeColor,
+    buttonTextColor: orNull(draft.buttonTextColor)?.toLowerCase() ?? null,
     hero: {
       ...visual(draft.hero),
       title: draft.hero.title.trim(),
@@ -267,6 +272,13 @@ function pushContrastIssues(
 export function draftIssues(draft: SiteDraft): string[] {
   const issues: string[] = [];
   const L = SITE_LIMITS;
+  const buttonInk = orNull(draft.buttonTextColor);
+  if (buttonInk) {
+    const inkIssue = siteButtonInkIssue(draft.themeColor, buttonInk);
+    if (inkIssue) {
+      issues.push(inkIssue);
+    }
+  }
   if (draft.hero.title.trim().length < L.heroTitle.min) {
     issues.push(
       `Portada: el título necesita al menos ${L.heroTitle.min} caracteres`,

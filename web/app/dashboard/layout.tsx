@@ -16,7 +16,7 @@ export default async function DashboardLayout({
   }
   const catalog = await fetchPublicTenantCatalog(slug);
   const color = catalog?.site?.themeColor ?? SITE_DEFAULT_PRIMARY_COLOR;
-  const brandStyle = siteBrandStyle(color);
+  const brandStyle = siteBrandStyle(color, catalog?.site?.buttonTextColor);
   const rootTheme = Object.entries(brandStyle)
     .map(([name, value]) => `${name}: ${value}`)
     .join('; ');
