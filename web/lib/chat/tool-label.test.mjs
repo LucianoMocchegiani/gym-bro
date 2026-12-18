@@ -12,4 +12,12 @@ test('report tools have distinct user-facing labels', () => {
     toolLineLabel('faciliter_mcp__get_reports_summary', true),
     'Consultando reportes generales…',
   );
+  assert.equal(
+    toolLineLabel('get_reports_series', false),
+    'Consultó la comparativa de reportes',
+  );
+  assert.equal(
+    toolLineLabel('faciliter_mcp__get_reports_series', true),
+    'Consultando la comparativa de reportes…',
+  );
 });

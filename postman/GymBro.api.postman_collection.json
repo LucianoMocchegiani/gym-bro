@@ -2007,6 +2007,61 @@
                             ]
                         }
                     }
+                },
+                {
+                    "name": "Staff GET reports series",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('status 200', () => pm.response.to.have.status(200));",
+                                    "pm.test('has buckets', () => pm.expect(pm.response.json()).to.have.property('buckets'));",
+                                    "pm.test('buckets sum to income', () => {",
+                                    "  const b = pm.response.json().buckets;",
+                                    "  pm.expect(b.reduce((acc, x) => acc + x.income, 0)).to.be.a('number');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api/reports/series?granularity=month",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "reports",
+                                "series"
+                            ],
+                            "query": [
+                                {
+                                    "key": "granularity",
+                                    "value": "month"
+                                },
+                                {
+                                    "key": "from",
+                                    "value": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "to",
+                                    "value": "",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "memberId",
+                                    "value": "",
+                                    "disabled": true
+                                }
+                            ]
+                        }
+                    }
                 }
             ]
         },

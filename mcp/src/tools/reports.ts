@@ -28,6 +28,28 @@ function slimReportMove(value: unknown): Record<string, unknown> | null {
   };
 }
 
+export const REPORT_SERIES_GRANULARITIES = [
+  'day',
+  'week',
+  'month',
+  'year',
+] as const;
+
+const MAX_SERIES_BUCKETS = 60;
+
+function slimBucket(value: unknown): Record<string, unknown> | null {
+  const row = asRecord(value);
+  if (!row) {
+    return null;
+  }
+  return {
+    bucket: pickString(row, 'bucket'),
+    income: pickNumber(row, 'income'),
+    refunded: pickNumber(row, 'refunded'),
+    net: pickNumber(row, 'net'),
+  };
+}
+
 export function reportSummaryQuery(
   range: { from: string; to: string },
   memberId?: string,
@@ -37,6 +59,44 @@ export function reportSummaryQuery(
     to: range.to,
     ...(memberId === undefined ? {} : { memberId }),
   };
+}
+
+export function reportSeriesQuery(
+  range: { from: string; to: string },
+  granularity: (typeof REPORT_SERIES_GRANULARITIES)[number],
+): Record<string, string> {
+  return { ...reportSummaryQuery(range), granularity };
+}
+
+async function getReportSeries(
+  granularity: (typeof REPORT_SERIES_GRANULARITIES)[number],
+  period?: (typeof REPORT_PERIODS)[number],
+  from?: string,
+  to?: string,
+) {
+  return toolFromGymbro(async () => {
+    const range = resolveReportYmd({ period, from, to });
+    const raw = await gymbroGet(
+      '/api/reports/series',
+      reportSeriesQuery(range, granularity),
+    );
+    const body = asRecord(raw) ?? {};
+    const buckets = compact(asArray(body.buckets).map(slimBucket));
+    const shown = take(buckets, MAX_SERIES_BUCKETS);
+    return {
+      period: range.period,
+      from: range.from,
+      to: range.to,
+      timezone: 'America/Argentina/Buenos_Aires',
+      granularity,
+      bucketCount: buckets.length,
+      buckets: shown,
+      ...(buckets.length > shown.length
+        ? { truncated: `Se muestran ${shown.length} de ${buckets.length} baldes: acotá el rango o usá una granularidad más grande.` }
+        : {}),
+      links: [{ href: '/dashboard/reportes', label: 'Reportes' }],
+    };
+  });
 }
 
 async function getReportSummary(
@@ -125,6 +185,31 @@ export function registerReportsTools(
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ period, from, to }) => getReportSummary(period, from, to),
+  );
+
+  server.registerTool(
+    'get_reports_series',
+    {
+      title: 'Serie de ingresos por período',
+      description:
+        'Devuelve los ingresos, devoluciones y neto de todo el tenant separados en baldes (día, semana, mes o año) para un rango: sirve para comparar semanas, meses o años en una sola consulta. Usala cuando pregunten cómo viene un período o comparaciones; para un período puntual alcanza get_reports_summary (y get_member_reports_summary si es un afiliado). Si no precisó período, omití period y from/to: se usa el mes calendario actual en horario de Buenos Aires. Si precisa un período, pasá period (today, yesterday, this_week, last_week, this_month, last_month, this_year) o from/to YYYY-MM-DD; from/to prevalecen sobre period. Los baldes salen de la misma fuente que get_reports_summary: la suma cierra con el total. Semana = lunes a domingo. No cobra.',
+      inputSchema: {
+        granularity: z
+          .enum(REPORT_SERIES_GRANULARITIES)
+          .describe('Tamaño del balde: day, week, month o year.'),
+        period: z
+          .enum(REPORT_PERIODS)
+          .optional()
+          .describe(
+            'Atajo BA. last_month = mes calendario anterior completo. Se ignora si mandás from/to.',
+          ),
+        from: z.string().optional().describe('Inicio YYYY-MM-DD (BA).'),
+        to: z.string().optional().describe('Fin YYYY-MM-DD (BA).'),
+      },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ granularity, period, from, to }) =>
+      getReportSeries(granularity, period, from, to),
   );
 
   if (options.includeMemberReports !== false) {

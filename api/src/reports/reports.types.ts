@@ -1,4 +1,8 @@
 import type { LedgerMovementRow } from '../payment/ledger-row';
+import type {
+  ReportSeriesBucket,
+  ReportSeriesGranularity,
+} from './reports-series';
 
 /**
  * Tipos del resumen de reportes mínimos (E11) — dinero + snapshot comercial.
@@ -6,6 +10,15 @@ import type { LedgerMovementRow } from '../payment/ledger-row';
  * Movimientos: cobro por cart o ejecución de devolución (misma grilla que caja).
  */
 export type ReportTransactionRow = LedgerMovementRow;
+
+export type ReportsSeries = {
+  from: string;
+  to: string;
+  timezone: 'America/Argentina/Buenos_Aires';
+  granularity: ReportSeriesGranularity;
+  /** Baldes completos del rango (con ceros). La suma = totales de `summary`. */
+  buckets: ReportSeriesBucket[];
+};
 
 /**
  * Resumen de ingresos del período + snapshot comercial.

@@ -27,6 +27,7 @@ const EXPECTED_TOOLS = [
   'get_help',
   'get_member_account',
   'get_pack',
+  'get_reports_series',
   'get_reports_summary',
   'get_role',
   'get_session',
@@ -153,6 +154,16 @@ async function smokeAdmin(client: Client): Promise<void> {
   }
   console.log('get_reports_summary this_month:', thisMonth.text.slice(0, 180));
   console.log('get_reports_summary last_month:', lastMonth.text.slice(0, 180));
+
+  const series = await callJson(client, 'get_reports_series', {
+    granularity: 'month',
+    from: '2026-01-01',
+    to: thisJson.to,
+  });
+  if (series.isError || !Array.isArray((series.json as { buckets?: unknown })?.buckets)) {
+    throw new Error(`get_reports_series error: ${series.text}`);
+  }
+  console.log('get_reports_series month:', series.text.slice(0, 180));
 
   const help = await callJson(client, 'get_help', { topic: 'packs' });
   if (help.isError) {

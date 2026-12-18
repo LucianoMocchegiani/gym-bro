@@ -272,7 +272,7 @@ mcp/
         ├── access.ts         # preview_member_access
         ├── sessions.ts       # list_sessions, get_session
         ├── register.ts       # get_cash_day
-        ├── reports.ts        # get_reports_summary
+        ├── reports.ts        # get_reports_summary, get_reports_series
         ├── expenses.ts       # get_expenses_summary, list_expenses
         ├── refunds.ts        # list_refund_requests
         ├── debit.ts          # list_debit_mandates
@@ -631,7 +631,7 @@ Reglas: tools de **lectura / intento**, no espejo de REST. JSON recortado. `link
 
 Única excepción Nest: `GET /api/members/:memberId/access-preview` (RN de puerta, **sin** `access_attempts`). Permiso `access.verify`.
 
-Comparar semanas/meses: **la misma tool dos veces** (`get_reports_summary` con `period` o `from`/`to`). El modelo resta totales. No hace falta un endpoint “diff” en Nest: `GET /api/reports/summary` ya filtra por fechas de negocio (timezone BA; default = mes calendario).
+Comparar semanas/meses/años en un rango largo: **`get_reports_series`** (baldes `day|week|month|year` de `GET /api/reports/series`, misma fuente y filtro que `summary`, así que la suma de los baldes = el total). Para un período puntual sigue `get_reports_summary`; comparar dos períodos sueltos = la misma tool dos veces, y el modelo resta totales. No hace falta un endpoint “diff” en Nest: los dos ya filtran por fechas de negocio (timezone BA; default = mes calendario).
 
 ### A — Operación (socio / puerta / día)
 
@@ -650,6 +650,7 @@ Comparar semanas/meses: **la misma tool dos veces** (`get_reports_summary` con `
 | Tool | Pregunta | REST | Permiso |
 |------|----------|------|---------|
 | `get_reports_summary` | “Ingresos de agosto vs julio” | `GET /api/reports/summary?from&to` | `reports.read` |
+| `get_reports_series` | “¿Cómo viene el año?” / “compará los meses” | `GET /api/reports/series?from&to&granularity` | `reports.read` |
 | `get_expenses_summary` | “¿Cuánto gastamos este mes?” / “¿Cuánto fue alquiler?” | `GET /api/expenses/summary?from&to` (mismo `period` que reportes) | `expenses.read` |
 | `list_expenses` | Últimos gastos (máx. 15), filtro por etiqueta (nombre), naturaleza, medio | `GET /api/expenses` slim | `expenses.read` |
 | `list_refund_requests` | Solicitudes de devolución | `GET /api/refund-requests` slim | `transaction_items.refund` |
@@ -657,7 +658,9 @@ Comparar semanas/meses: **la misma tool dos veces** (`get_reports_summary` con `
 
 `get_reports_summary` args: `{ period?: this_week\|last_week\|this_month\|last_month\|this_year, from?, to?, memberId? }`. El MCP resuelve `period` a YYYY-MM-DD (BA). Slim: `members`, `contracts`, `income.totalApproved`, `totalRefunded`, `totalDiscounts`, `byMethod` (CASH, TRANSFER, MP), `transactionCount` + **máx. 15** filas de movimientos (cobro o egreso de devolución). Link `/dashboard/reportes`.
 
-Comparación: dos llamadas (ej. `last_month` y `this_month`). El modelo arma la tabla. No ejecutar devoluciones ni cargos.
+Comparación: para un rango, una llamada a `get_reports_series` (baldes con ceros, semana desde el lunes). Para dos períodos sueltos, dos llamadas (ej. `last_month` y `this_month`). El modelo arma la tabla. No ejecutar devoluciones ni cargos.
+
+`get_reports_series` args: `{ granularity: day|week|month|year, period?, from?, to? }`, misma resolución `period`/`from`/`to` que `get_reports_summary`. Slim: `granularity`, `buckets: [{ bucket, income, refunded, net }]` (máx. 60 baldes; si recorta lo avisa en `truncated`). La API topa el rango en 400 baldes.
 
 ### C — Catálogo y gobierno (lectura)
 
@@ -681,7 +684,7 @@ Topics: `producto` (visión), `guia` (cómo se ven panel y app; fotos en `/docs`
 ### Slim extra
 
 - search / account / preview / sessions / cash: igual que antes
-- reports: totales + 15 movimientos; no el ledger completo
+- reports: totales + 15 movimientos; no el ledger completo. La serie trae solo `bucket/income/refunded/net`
 - refunds: `id, memberName, status, amount, createdAt` + `/dashboard/devoluciones`
 - débitos: `id, memberName, status, packName, nextChargeDate?` + `/dashboard/caja`
 - packs/servicios: id, name, price/active — sin metadata Kuatia

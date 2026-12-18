@@ -11,8 +11,14 @@ import { RequireStaff } from '@/components/RequireStaff';
 import { SkeletonCards } from '@/components/Skeleton';
 import { ApiClientError } from '@/lib/api/client';
 import { getExpensesSummary, type ExpensesSummary } from '@/lib/api/expenses';
-import { getReportsSummary } from '@/lib/api/reports';
+import {
+  getReportsSeries,
+  getReportsSummary,
+  type ReportSeriesGranularity,
+  type ReportsSeries,
+} from '@/lib/api/reports';
 import type { ReportsSummary } from '@/lib/api/reports';
+import { ReportsSeriesChart } from '@/components/ReportsSeriesChart';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { formatMoney } from '@/lib/cash-labels';
 import { todayBusinessDate } from '@/lib/api/payment-register';
@@ -52,6 +58,43 @@ function ReportesInner() {
   const [expenses, setExpenses] = useState<ExpensesSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [granularity, setGranularity] =
+    useState<ReportSeriesGranularity>('month');
+  const [series, setSeries] = useState<ReportsSeries | null>(null);
+  const [seriesLoading, setSeriesLoading] = useState(true);
+  const [seriesError, setSeriesError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      setSeriesLoading(true);
+      try {
+        const next = await getReportsSeries({
+          from: appliedFrom,
+          to: appliedTo,
+          granularity,
+          memberId: appliedMemberId || undefined,
+        });
+        if (!cancelled) {
+          setSeries(next);
+          setSeriesError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setSeries(null);
+          setSeriesError(
+            err instanceof ApiClientError
+              ? err.message
+              : 'No se pudo cargar la comparativa',
+          );
+        }
+      } finally {
+        if (!cancelled) setSeriesLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [appliedFrom, appliedTo, appliedMemberId, granularity]);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,6 +200,14 @@ function ReportesInner() {
           </Panel>
         </div>
       ) : null}
+
+      <ReportsSeriesChart
+        series={series}
+        granularity={granularity}
+        loading={seriesLoading}
+        error={seriesError}
+        onGranularityChange={setGranularity}
+      />
 
       {data && expenses && !loading ? (
         <Panel
