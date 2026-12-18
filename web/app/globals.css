@@ -1581,6 +1581,7 @@ button.row-icon-btn:disabled {
 .report-bars {
   display: flex;
   align-items: flex-end;
+  justify-content: center;
   gap: 0.25rem;
   min-width: 0;
   height: 10rem;
@@ -1591,6 +1592,7 @@ button.row-icon-btn:disabled {
 .report-bar {
   flex: 1 1 0;
   min-width: 1.5rem;
+  max-width: 5rem;
   display: grid;
   grid-template-rows: 1fr auto;
   gap: 0.2rem;
@@ -1617,6 +1619,15 @@ button.row-icon-btn:disabled {
 .report-bar:hover .report-bar-fill,
 .report-bar:focus-visible .report-bar-fill {
   opacity: 1;
+}
+
+/* Balde en curso (hoy adentro): rayado, para no leerlo como período completo. */
+.report-bar.current .report-bar-fill {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--accent) 0 6px,
+    var(--accent-soft) 6px 12px
+  );
 }
 
 .report-bar:focus-visible {

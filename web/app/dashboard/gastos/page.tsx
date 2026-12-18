@@ -210,51 +210,7 @@ function GastosInner() {
         </div>
       }
     >
-      {loading && !summary ? <SkeletonCards count={4} /> : null}
-      {summary ? (
-        <div className="stat-row expense-stats">
-          <Panel className="stat-card">
-            <p className="muted small">Total del período</p>
-            <p className="stat-value">{formatMoney(summary.total)}</p>
-            <p className="muted small">
-              {summary.count} {summary.count === 1 ? 'gasto' : 'gastos'}
-            </p>
-          </Panel>
-          <Panel className="stat-card">
-            <p className="muted small">Fijos</p>
-            <p className="stat-value">{formatMoney(summary.byNature.FIXED)}</p>
-          </Panel>
-          <Panel className="stat-card">
-            <p className="muted small">Variables</p>
-            <p className="stat-value">
-              {formatMoney(summary.byNature.VARIABLE)}
-            </p>
-          </Panel>
-          <Panel className="stat-card">
-            <p className="muted small">En efectivo</p>
-            <p className="stat-value">{formatMoney(summary.byMethod.CASH)}</p>
-            <p className="muted small">Se resta en el Cierre de cada día</p>
-          </Panel>
-        </div>
-      ) : null}
-
-      {summary && summary.byLabel.length ? (
-        <Panel title="Por etiqueta" description={`${formatYmd(summary.from)} → ${formatYmd(summary.to)}`}>
-          <ul className="expense-by-label">
-            {summary.byLabel.map((l) => (
-              <li key={l.labelId}>
-                <span>
-                  {l.name}{' '}
-                  <span className="muted small">({l.count})</span>
-                </span>
-                <strong>{formatMoney(l.total)}</strong>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-      ) : null}
-
-      <ListToolbar hint="Los totales de arriba son del rango de fechas; los filtros solo afectan el listado.">
+      <ListToolbar hint="Las fechas mandan en los totales; etiqueta, naturaleza y medio solo filtran el listado.">
         <label className="toolbar-field">
           Desde
           <input
@@ -325,6 +281,50 @@ function GastosInner() {
           ))}
         </ListFilterField>
       </ListToolbar>
+
+      {loading && !summary ? <SkeletonCards count={4} /> : null}
+      {summary ? (
+        <div className="stat-row expense-stats">
+          <Panel className="stat-card">
+            <p className="muted small">Total del período</p>
+            <p className="stat-value">{formatMoney(summary.total)}</p>
+            <p className="muted small">
+              {summary.count} {summary.count === 1 ? 'gasto' : 'gastos'}
+            </p>
+          </Panel>
+          <Panel className="stat-card">
+            <p className="muted small">Fijos</p>
+            <p className="stat-value">{formatMoney(summary.byNature.FIXED)}</p>
+          </Panel>
+          <Panel className="stat-card">
+            <p className="muted small">Variables</p>
+            <p className="stat-value">
+              {formatMoney(summary.byNature.VARIABLE)}
+            </p>
+          </Panel>
+          <Panel className="stat-card">
+            <p className="muted small">En efectivo</p>
+            <p className="stat-value">{formatMoney(summary.byMethod.CASH)}</p>
+            <p className="muted small">Se resta en el Cierre de cada día</p>
+          </Panel>
+        </div>
+      ) : null}
+
+      {summary && summary.byLabel.length ? (
+        <Panel title="Por etiqueta" description={`${formatYmd(summary.from)} → ${formatYmd(summary.to)}`}>
+          <ul className="expense-by-label">
+            {summary.byLabel.map((l) => (
+              <li key={l.labelId}>
+                <span>
+                  {l.name}{' '}
+                  <span className="muted small">({l.count})</span>
+                </span>
+                <strong>{formatMoney(l.total)}</strong>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
 
       {flashOk ? <p className="ok-msg">{flashOk}</p> : null}
       {flashError ? <p className="err-msg">{flashError}</p> : null}
