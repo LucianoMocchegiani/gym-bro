@@ -19,6 +19,7 @@ import { PacksModule } from './packs/packs.module';
 import { ProductsModule } from './products/products.module';
 import { PlatformPlansModule } from './platform-plans/platform-plans.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { RateLimitModule } from './rate-limit/rate-limit.module';
 import { KuatiaModule } from './kuatia/kuatia.module';
 import { ReceiptsModule } from './receipts/receipts.module';
 import { RefundsModule } from './refunds/refunds.module';
@@ -79,6 +80,7 @@ import { UploadModule } from './upload/upload.module';
     TenantsModule,
     AuditModule,
     ActivityModule,
+    RateLimitModule,
     HealthModule,
     MobileAppModule,
     AccountDeletionModule,
