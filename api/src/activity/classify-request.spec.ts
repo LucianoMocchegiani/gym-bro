@@ -19,6 +19,11 @@ describe('classifyRequest', () => {
       actor: 'ANON',
       slug: 'pulso',
     });
+    expect(classifyRequest('/api/public/tenants/by-slug/pulso')).toEqual({
+      surface: 'PUBLIC_WEB',
+      actor: 'ANON',
+      slug: 'pulso',
+    });
     expect(classifyRequest('/api/ads/serve/pulso/GYM_SITE')).toEqual({
       surface: 'PUBLIC_WEB',
       actor: 'ANON',
