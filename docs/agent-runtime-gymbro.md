@@ -8,6 +8,8 @@ La imagen web de GymBro usa `NEXT_PUBLIC_AGENT_RUNTIME_URL`, configurada en GitH
 
 Los límites mensuales de tokens se configuran por plan en **Sistema → Planes de la plataforma**; vacío significa sin límite. Tras aplicar la migración de GymBro, cada contrato de tenant hereda el límite de su plan. La cuota es compartida entre usuarios del tenant. Los usuarios anónimos de la landing no pasan por esta introspección y no quedan cubiertos por esta cuota.
 
+Los tenants sin plan vigente, o con el plan vencido hace más de los 3 días de gracia, usan la cuota por defecto `DEFAULT_AI_QUOTA_TOKEN_LIMIT` (200.000 tokens mensuales) en lugar de quedar ilimitados. Solo la allowlist de plataforma (`gym-de-prueba` y `admin`) queda sin tope.
+
 En la administración de Agent Runtime, configurá **Administración → Auth** para validar identidades contra la API pública de GymBro:
 
 ```json

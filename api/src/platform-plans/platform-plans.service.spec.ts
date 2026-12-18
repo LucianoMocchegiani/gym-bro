@@ -2,6 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlatformPlansService } from './platform-plans.service';
+import { DEFAULT_AI_QUOTA_TOKEN_LIMIT } from '../tenants/platform-trial';
 
 describe('PlatformPlansService', () => {
   const prisma = {
@@ -65,15 +66,81 @@ describe('PlatformPlansService', () => {
     );
   });
 
-  it('does not apply a quota from a non-platform pack', async () => {
+  it('falls back to the default quota when the pack is not a platform plan', async () => {
     prisma.tenant.findUnique.mockResolvedValue({ id: 'admin' });
     prisma.contract.findFirst.mockResolvedValue({ packId: 'pack-1' });
     prisma.pack.findFirst.mockResolvedValue(null);
 
+    await expect(service.getTenantAiQuotaTokenLimit('gym-1')).resolves.toBe(
+      DEFAULT_AI_QUOTA_TOKEN_LIMIT,
+    );
+    expect(prisma.platformPlanModule.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the default quota when the tenant never had a plan', async () => {
+    prisma.contract.findFirst.mockResolvedValue(null);
+
+    await expect(service.getTenantAiQuotaTokenLimit('gym-1')).resolves.toBe(
+      DEFAULT_AI_QUOTA_TOKEN_LIMIT,
+    );
+  });
+
+  it('falls back to the default quota once the platform grace has passed', async () => {
+    const longAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    prisma.contract.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        packId: 'pack-1',
+        endsAt: longAgo,
+        startsAt: longAgo,
+      });
+
+    await expect(service.getTenantAiQuotaTokenLimit('gym-1')).resolves.toBe(
+      DEFAULT_AI_QUOTA_TOKEN_LIMIT,
+    );
+    expect(prisma.platformPlanModule.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('keeps the plan quota during the platform grace window', async () => {
+    const yesteday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    prisma.contract.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        packId: 'pack-1',
+        endsAt: yesteday,
+        startsAt: yesteday,
+      });
+    prisma.tenant.findUnique.mockResolvedValue({ id: 'admin' });
+    prisma.pack.findFirst.mockResolvedValue({ id: 'pack-1' });
+    prisma.platformPlanModule.findUnique.mockResolvedValue({
+      aiQuotaTokenLimit: 50_000,
+    });
+
+    await expect(service.getTenantAiQuotaTokenLimit('gym-1')).resolves.toBe(
+      50_000,
+    );
+  });
+
+  it('leaves unlimited platform tenants without a quota', async () => {
+    await expect(
+      service.getTenantAiQuotaTokenLimit(
+        '00000000-0000-4000-8000-000000000001',
+      ),
+    ).resolves.toBeNull();
+    expect(prisma.contract.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('honours a plan that explicitly sets no quota', async () => {
+    prisma.contract.findFirst.mockResolvedValue({ packId: 'pack-1' });
+    prisma.tenant.findUnique.mockResolvedValue({ id: 'admin' });
+    prisma.pack.findFirst.mockResolvedValue({ id: 'pack-1' });
+    prisma.platformPlanModule.findUnique.mockResolvedValue({
+      aiQuotaTokenLimit: null,
+    });
+
     await expect(
       service.getTenantAiQuotaTokenLimit('gym-1'),
     ).resolves.toBeNull();
-    expect(prisma.platformPlanModule.findUnique).not.toHaveBeenCalled();
   });
 
   it('only permits the admin tenant to modify platform plan modules', async () => {
