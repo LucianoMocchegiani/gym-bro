@@ -129,7 +129,7 @@ export function MarketingShell({ children }: MarketingShellProps) {
           <Link href="/#producto">Producto</Link>
           <Link href="/docs">Guía</Link>
           <Link href="/#asistente">Asistente</Link>
-          <Link href="/#precio">Precio</Link>
+          <Link href="/#precio">Precios</Link>
         </nav>
         <div className="mkt-header-actions">
           <ThemeToggle />
@@ -159,7 +159,7 @@ export function MarketingShell({ children }: MarketingShellProps) {
                 <Link href="/#asistente">Asistente</Link>
               </li>
               <li>
-                <Link href="/#precio">Precio</Link>
+                <Link href="/#precio">Precios</Link>
               </li>
               <li>
                 <MarketingAccountLink variant="footer" />

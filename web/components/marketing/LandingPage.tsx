@@ -185,7 +185,7 @@ export async function LandingPage() {
       </section>
 
       <section id="precio" className="mkt-inner mkt-section">
-        <h2 className="mkt-h2">Planes</h2>
+        <h2 className="mkt-h2">Precios</h2>
         <p className="mkt-section-lead">
           Elegí un plan para dar de alta tu organización.
         </p>
