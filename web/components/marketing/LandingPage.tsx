@@ -121,7 +121,7 @@ export async function LandingPage() {
         '@id': `${site}#organization`,
         name: 'Faciliter',
         url: site,
-        logo: `${site}/icon.png`,
+        logo: `${site}/faciliter-logo.png`,
         areaServed: { '@type': 'Country', name: 'Argentina' },
       },
       {
@@ -132,7 +132,7 @@ export async function LandingPage() {
         description:
           'Faciliter Gym ayuda a gimnasios y clubes a gestionar socios, servicios, cobros, clases, accesos y el portal del socio.',
         url: site,
-        image: `${site}/icon.png`,
+        image: `${site}/faciliter-logo.png`,
         publisher: { '@id': `${site}#organization` },
         offers: {
           '@type': 'Offer',
