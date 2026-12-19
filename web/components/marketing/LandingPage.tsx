@@ -177,7 +177,6 @@ export async function LandingPage() {
       </MktShell>
 
       <section id="producto" className="mkt-inner mkt-section-tight">
-        <h2 className="mkt-h2">Faciliter Gym</h2>
         <Carousel
           className="site-slider faciliter-main-slider"
           items={SLIDE_ITEMS}
