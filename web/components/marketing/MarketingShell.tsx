@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { NavIconFaciliterMark } from '@/components/AdminNavIcons';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { MarketingFrame } from '@/components/marketing/MarketingFrame';
 import { MktShell } from '@/components/marketing/MktShell';
@@ -123,9 +122,7 @@ export function MarketingShell({ children }: MarketingShellProps) {
     <MarketingFrame overlay={<PublicAssistantLauncher />}>
       <MktShell as="header" className="mkt-header">
         <Link href="/" className="mkt-brand">
-          <span className="brand-mark" aria-hidden="true">
-            <NavIconFaciliterMark />
-          </span>
+          <span className="brand-mark" aria-hidden="true" />
           Faciliter
         </Link>
         <nav className="mkt-nav-links" aria-label="Secciones">
