@@ -12,11 +12,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AccountAvatarLink } from '@/components/AccountAvatarLink';
 import { AssistantLauncher } from '@/components/assistant/AssistantDrawer';
 import { PlanLimitedNotice } from '@/components/PlanLimitedNotice';
-import {
-  NavIconDumbbell,
-  NavIconForHref,
-  NavIconMenu,
-} from '@/components/AdminNavIcons';
+import { NavIconForHref, NavIconMenu } from '@/components/AdminNavIcons';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { useGymAccountPerson } from '@/lib/auth/useGymAccountPerson';
@@ -213,25 +209,27 @@ export function AdminShell({
       <aside className="app-sidebar" id="admin-sidebar" aria-label="Navegación">
         <div className="app-sidebar-brand">
           <Link href="/dashboard" className="brand-row" onClick={closeNav}>
-            <span
-              className="brand-mark"
-              aria-hidden="true"
-              style={hostSlug && hostSlug !== 'admin' && brandIconAvailable ? { border: 'none' } : undefined}
-            >
-              {hostSlug && hostSlug !== 'admin' && brandIconAvailable ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src="/tenant-brand-icon"
-                  alt=""
-                  onError={() => setBrandIconAvailable(false)}
-                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                />
-              ) : hostSlug && hostSlug !== 'admin' ? (
-                brandSlug.trim().slice(0, 1).toUpperCase()
-              ) : (
-                <NavIconDumbbell />
-              )}
-            </span>
+            {hostSlug && hostSlug !== 'admin' ? (
+              <span
+                className="brand-mark"
+                aria-hidden="true"
+                style={brandIconAvailable ? { border: 'none' } : undefined}
+              >
+                {brandIconAvailable ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src="/tenant-brand-icon"
+                    alt=""
+                    onError={() => setBrandIconAvailable(false)}
+                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                  />
+                ) : (
+                  brandSlug.trim().slice(0, 1).toUpperCase()
+                )}
+              </span>
+            ) : (
+              <span className="brand-mark-faciliter" aria-hidden="true" />
+            )}
             <span className="brand-text">
               <span className="brand">{brandSlug}</span>
               <span className="eyebrow">Admin</span>

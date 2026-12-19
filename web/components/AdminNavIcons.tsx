@@ -212,14 +212,6 @@ export function NavIconAudit() {
   );
 }
 
-export function NavIconDumbbell() {
-  return (
-    <Svg className="brand-mark-svg">
-      <path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12" />
-    </Svg>
-  );
-}
-
 /**
  * Mark de landing: red de nodos (Faciliter Brain), no pesa.
  */

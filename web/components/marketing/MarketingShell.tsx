@@ -121,9 +121,9 @@ export function MarketingShell({ children }: MarketingShellProps) {
   return (
     <MarketingFrame overlay={<PublicAssistantLauncher />}>
       <MktShell as="header" className="mkt-header">
-        <Link href="/" className="mkt-brand">
-          <span className="brand-mark" aria-hidden="true" />
-          Faciliter
+        <Link href="/" className="mkt-brand" aria-label="Faciliter">
+          <span className="brand-mark-faciliter" aria-hidden="true" />
+          <span aria-hidden="true">aciliter</span>
         </Link>
         <nav className="mkt-nav-links" aria-label="Secciones">
           <Link href="/#producto">Producto</Link>
