@@ -3,6 +3,7 @@ import {
   NavIconAssistant,
   NavIconCash,
   NavIconDoor,
+  NavIconFaciliterMark,
   NavIconPack,
   NavIconPeople,
 } from '@/components/AdminNavIcons';
@@ -27,6 +28,14 @@ type ProductSlide = {
 };
 
 const SLIDES: ProductSlide[] = [
+  {
+    id: 'plataforma',
+    eyebrow: 'Faciliter Gym · Plataforma',
+    title: 'Una plataforma para administrar gimnasios y clubes.',
+    body: 'Desde los socios y los cobros hasta las clases y los accesos.',
+    topic: 'Faciliter Gym',
+    icon: <NavIconFaciliterMark />,
+  },
   {
     id: 'servicios',
     eyebrow: 'Faciliter Gym · Servicios',
@@ -169,10 +178,6 @@ export async function LandingPage() {
 
       <section id="producto" className="mkt-inner mkt-section-tight">
         <h2 className="mkt-h2">Faciliter Gym</h2>
-        <p className="mkt-section-lead">
-          Una plataforma para administrar gimnasios y clubes, desde los socios y
-          los cobros hasta las clases y los accesos.
-        </p>
         <Carousel
           className="site-slider faciliter-main-slider"
           items={SLIDE_ITEMS}

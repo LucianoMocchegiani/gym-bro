@@ -87,6 +87,24 @@
   letter-spacing: 0.02em;
 }
 
+/* Logo de Faciliter: la PNG es blanca, va como mask con currentColor para
+   que siga el tema claro/oscuro en vez de desaparecer. */
+.mkt-brand .brand-mark {
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 0;
+}
+
+.mkt-brand .brand-mark::before {
+  content: '';
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+  mask: url('/faciliter-logo.png') center / contain no-repeat;
+  -webkit-mask: url('/faciliter-logo.png') center / contain no-repeat;
+}
+
 .mkt-nav-links {
   display: none;
   align-items: center;
