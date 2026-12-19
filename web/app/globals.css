@@ -407,6 +407,13 @@ button.linkish:hover {
   flex-shrink: 0;
 }
 
+/* Logo de Faciliter en el sidebar del panel (el mask vive en marketing.css). */
+.app-sidebar-brand .brand-mark-faciliter {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--accent);
+}
+
 .brand-text {
   display: grid;
   gap: 0.05rem;

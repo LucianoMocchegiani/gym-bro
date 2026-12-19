@@ -89,20 +89,26 @@
 
 /* Logo de Faciliter: la PNG es blanca, va como mask con currentColor para
    que siga el tema claro/oscuro en vez de desaparecer. */
-.mkt-brand .brand-mark {
-  width: 2rem;
-  height: 2rem;
-  border: none;
-  border-radius: 0;
-}
-
-.mkt-brand .brand-mark::before {
-  content: '';
-  width: 100%;
-  height: 100%;
+.brand-mark-faciliter {
+  display: inline-block;
+  flex-shrink: 0;
   background: currentColor;
   mask: url('/faciliter-logo.png') center / contain no-repeat;
   -webkit-mask: url('/faciliter-logo.png') center / contain no-repeat;
+}
+
+/* En el header público el mark hace de "F": alto = alto de mayúscula de
+   Barlow Condensed (0.70em) y el translateY compensa que el centro de la
+   mayúscula no coincide con el centro de la caja de línea. */
+.mkt-brand .brand-mark-faciliter {
+  width: 0.686em;
+  height: 0.7em;
+  margin-right: 0.02em;
+  transform: translateY(0.05em);
+}
+
+.mkt-brand:has(.brand-mark-faciliter) {
+  gap: 0;
 }
 
 .mkt-nav-links {
