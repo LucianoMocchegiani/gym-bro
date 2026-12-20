@@ -19,6 +19,8 @@ export type MemberDetail = {
   imageUrl: string | null;
   branchId: string | null;
   status: MemberStatus;
+  /** Último ingreso permitido (null si nunca entró). */
+  lastAccessAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -85,7 +87,14 @@ export type MemberAccountDetail = {
   }[];
 };
 
-export type ListMembersInput = { status?: MemberStatus } & ListParams;
+export type MemberContractFilter = 'CURRENT' | 'NONE';
+
+export type ListMembersInput = {
+  status?: MemberStatus;
+  contract?: MemberContractFilter;
+  /** YYYY-MM-DD (BA): solo afiliados sin ningún ingreso desde ese día. */
+  lastAccessBefore?: string;
+} & ListParams;
 
 /**
  * Lista afiliados del gym (`members.read`), paginado.

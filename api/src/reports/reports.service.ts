@@ -6,6 +6,7 @@ import {
   PaymentMethod,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { currentContractWhere } from '../common/current-contract';
 import { ReportsSummary, ReportsSeries } from './reports.types';
 import {
   buildSeriesBuckets,
@@ -73,7 +74,7 @@ export class ReportsService {
         where: {
           tenantId,
           status: MemberStatus.ACTIVE,
-          contracts: { none: { status: ContractStatus.ACTIVE } },
+          contracts: { none: currentContractWhere(new Date()) },
         },
       }),
       this.prisma.contract.count({

@@ -5,10 +5,12 @@ import {
   IsArray,
   IsEmail,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   MaxLength,
   Min,
   MinLength,
@@ -157,4 +159,14 @@ export class ListMembersQueryDto extends ListQueryDto {
   @IsOptional()
   @IsEnum(MemberStatus)
   status?: MemberStatus;
+
+  /** `CURRENT` = con contrato vigente hoy; `NONE` = sin ninguno vigente hoy. */
+  @IsOptional()
+  @IsIn(['CURRENT', 'NONE'])
+  contract?: 'CURRENT' | 'NONE';
+
+  /** `YYYY-MM-DD` (zona BA): solo afiliados sin ningún ingreso desde ese día. */
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  lastAccessBefore?: string;
 }

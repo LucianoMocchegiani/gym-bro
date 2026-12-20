@@ -27,6 +27,17 @@ export function parseBusinessDate(ymd: string): Date {
   return date;
 }
 
+/**
+ * Medianoche BA del `YYYY-MM-DD` como instante UTC (offset fijo -03, sin DST).
+ * Para comparar columnas `timestamp`, no `@db.Date`.
+ *
+ * @throws {BadRequestException} Formato inválido o día inexistente.
+ */
+export function businessDayStartUtc(ymd: string): Date {
+  parseBusinessDate(ymd);
+  return new Date(`${ymd}T03:00:00.000Z`);
+}
+
 /** Día de negocio (timezone BA) de un instante, como `YYYY-MM-DD`. */
 export function businessYmdOf(at: Date): string {
   return new Intl.DateTimeFormat('en-CA', {

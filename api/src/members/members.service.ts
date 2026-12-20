@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  AccessAttemptResult,
   ContractStatus,
   Member,
   MemberStatus,
@@ -23,6 +24,8 @@ import {
   toListResult,
 } from '../common/list';
 import { TEMPORARY_PASSWORD } from '../common/temporary-password';
+import { businessDayStartUtc } from '../common/business-date';
+import { currentContractWhere } from '../common/current-contract';
 import { ContractsService } from '../contracts/contracts.service';
 import { ContractDetail } from '../contracts/contracts.types';
 import { IdentityService } from '../auth/identity.service';
@@ -82,9 +85,26 @@ export class MembersService {
       MEMBER_ORDER_FIELDS,
       'createdAt',
     );
+    const now = new Date();
+    const currentContract = currentContractWhere(now);
     const where: Prisma.MemberWhereInput = {
       tenantId,
       ...(query.status ? { status: query.status } : {}),
+      ...(query.contract === 'CURRENT'
+        ? { contracts: { some: currentContract } }
+        : query.contract === 'NONE'
+          ? { contracts: { none: currentContract } }
+          : {}),
+      ...(query.lastAccessBefore
+        ? {
+            accessAttempts: {
+              none: {
+                result: AccessAttemptResult.ALLOWED,
+                createdAt: { gte: businessDayStartUtc(query.lastAccessBefore) },
+              },
+            },
+          }
+        : {}),
       ...(n.q
         ? {
             OR: [
@@ -111,8 +131,12 @@ export class MembersService {
       }),
       this.prisma.member.count({ where }),
     ]);
+    const lastAccess = await this.lastAccessByMember(
+      tenantId,
+      members.map((m) => m.id),
+    );
     return toListResult(
-      members.map((m) => this.toDetail(m)),
+      members.map((m) => this.toDetail(m, lastAccess.get(m.id) ?? null)),
       total,
       n.page,
       n.pageSize,
@@ -142,7 +166,8 @@ export class MembersService {
    */
   async findOne(tenantId: string, memberId: string): Promise<MemberDetail> {
     const member = await this.findInTenant(tenantId, memberId);
-    return this.toDetail(member);
+    const lastAccess = await this.lastAccessByMember(tenantId, [memberId]);
+    return this.toDetail(member, lastAccess.get(memberId) ?? null);
   }
 
   /**
@@ -240,8 +265,9 @@ export class MembersService {
       take: 20,
     });
 
+    const lastAccess = await this.lastAccessByMember(tenantId, [memberId]);
     return {
-      member: this.toDetail(member),
+      member: this.toDetail(member, lastAccess.get(memberId) ?? null),
       summary: {
         activeContracts: forSummary.length,
         hasAccessLibre: forSummary.some((c) => c.hasAccessLibre),
@@ -710,7 +736,33 @@ export class MembersService {
     return trimmed.length === 0 ? null : trimmed;
   }
 
-  private toDetail(member: Member): MemberDetail {
+  /** Último ingreso permitido (`ALLOWED`) por afiliado, en una query para toda la página. */
+  private async lastAccessByMember(
+    tenantId: string,
+    memberIds: string[],
+  ): Promise<Map<string, Date>> {
+    if (memberIds.length === 0) {
+      return new Map();
+    }
+    const rows = await this.prisma.accessAttempt.groupBy({
+      by: ['memberId'],
+      where: {
+        tenantId,
+        memberId: { in: memberIds },
+        result: AccessAttemptResult.ALLOWED,
+      },
+      _max: { createdAt: true },
+    });
+    const out = new Map<string, Date>();
+    for (const row of rows) {
+      if (row.memberId && row._max.createdAt) {
+        out.set(row.memberId, row._max.createdAt);
+      }
+    }
+    return out;
+  }
+
+  private toDetail(member: Member, lastAccessAt: Date | null = null): MemberDetail {
     return {
       id: member.id,
       tenantId: member.tenantId,
@@ -721,6 +773,7 @@ export class MembersService {
       imageUrl: member.imageUrl ?? null,
       branchId: member.branchId,
       status: member.status,
+      lastAccessAt,
       createdAt: member.createdAt,
       updatedAt: member.updatedAt,
     };
