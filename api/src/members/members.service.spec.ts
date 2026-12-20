@@ -1,8 +1,29 @@
 import { Prisma } from '@prisma/client';
 import { MembersService } from './members.service';
 
-function listService(memberFindMany = jest.fn().mockResolvedValue([])) {
-  const groupBy = jest.fn().mockResolvedValue([]);
+interface ContractClause {
+  status: string;
+  contractType: string;
+  startsAt: { lte: Date };
+  OR: unknown;
+}
+
+interface ListArgs {
+  where: {
+    contracts?: { some?: ContractClause; none?: ContractClause };
+    accessAttempts?: unknown;
+  };
+}
+
+const findManyMock = () =>
+  jest.fn<Promise<unknown[]>, [ListArgs]>().mockResolvedValue([]);
+const groupByMock = () =>
+  jest
+    .fn<Promise<unknown[]>, [Record<string, unknown>]>()
+    .mockResolvedValue([]);
+
+function listService(memberFindMany = findManyMock()) {
+  const groupBy = groupByMock();
   const service = new MembersService(
     {
       tenant: { findUnique: jest.fn().mockResolvedValue({ id: 'tenant-1' }) },
@@ -61,7 +82,7 @@ describe('MembersService.list', () => {
   });
 
   it('filters by current contract (some/none) with vigencia dates', async () => {
-    const some = jest.fn().mockResolvedValue([]);
+    const some = findManyMock();
     const { service } = listService(some);
 
     await service.list('tenant-1', { contract: 'CURRENT' });
@@ -69,19 +90,19 @@ describe('MembersService.list', () => {
 
     const someWhere = some.mock.calls[0][0].where.contracts;
     const noneWhere = some.mock.calls[1][0].where.contracts;
-    for (const clause of [someWhere.some, noneWhere.none]) {
+    for (const clause of [someWhere?.some, noneWhere?.none]) {
       expect(clause).toMatchObject({
         status: 'ACTIVE',
         contractType: 'MEMBER',
-        startsAt: { lte: expect.any(Date) },
       });
-      expect(typeof clause.OR).toBe('object');
-      expect(JSON.stringify(clause.OR)).toContain('"endsAt":null');
+      expect(clause?.startsAt.lte).toBeInstanceOf(Date);
+      expect(typeof clause?.OR).toBe('object');
+      expect(JSON.stringify(clause?.OR)).toContain('"endsAt":null');
     }
   });
 
   it('filters members without an ALLOWED access since lastAccessBefore (BA day start)', async () => {
-    const memberFindMany = jest.fn().mockResolvedValue([]);
+    const memberFindMany = findManyMock();
     const { service } = listService(memberFindMany);
 
     await service.list('tenant-1', { lastAccessBefore: '2026-11-20' });
@@ -108,7 +129,7 @@ describe('MembersService.list', () => {
       createdAt: new Date('2026-01-01'),
       updatedAt: new Date('2026-01-01'),
     };
-    const memberFindMany = jest.fn().mockResolvedValue([member]);
+    const memberFindMany = findManyMock().mockResolvedValue([member]);
     const { service, groupBy } = listService(memberFindMany);
     const seen = new Date('2026-11-10T12:00:00.000Z');
     groupBy.mockResolvedValue([

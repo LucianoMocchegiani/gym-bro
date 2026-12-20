@@ -24,7 +24,9 @@ describe('ListMembersQueryDto', () => {
       const dto = Object.assign(new ListMembersQueryDto(), { contract });
       expect(await validate(dto)).toHaveLength(0);
     }
-    const bad = Object.assign(new ListMembersQueryDto(), { contract: 'vigente' });
+    const bad = Object.assign(new ListMembersQueryDto(), {
+      contract: 'vigente',
+    });
     expect(
       (await validate(bad)).some((error) => error.property === 'contract'),
     ).toBe(true);
@@ -35,7 +37,9 @@ describe('ListMembersQueryDto', () => {
       lastAccessBefore: '20/11/2026',
     });
     expect(
-      (await validate(bad)).some((error) => error.property === 'lastAccessBefore'),
+      (await validate(bad)).some(
+        (error) => error.property === 'lastAccessBefore',
+      ),
     ).toBe(true);
     const ok = Object.assign(new ListMembersQueryDto(), {
       lastAccessBefore: '2026-11-20',

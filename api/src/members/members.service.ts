@@ -762,7 +762,10 @@ export class MembersService {
     return out;
   }
 
-  private toDetail(member: Member, lastAccessAt: Date | null = null): MemberDetail {
+  private toDetail(
+    member: Member,
+    lastAccessAt: Date | null = null,
+  ): MemberDetail {
     return {
       id: member.id,
       tenantId: member.tenantId,
