@@ -27,6 +27,7 @@ function slimMember(value: unknown): Record<string, unknown> | null {
     email: pickString(row, 'email'),
     document: pickString(row, 'document'),
     status: pickString(row, 'status'),
+    lastAccessAt: row.lastAccessAt ?? null,
   };
 }
 
@@ -90,19 +91,39 @@ export function registerMemberTools(server: McpServer): void {
     {
       title: 'Buscar afiliados',
       description:
-        'Busca afiliados del gym por nombre, email o documento. Devuelve hasta 8 filas recortadas. Usá get_member_account con el id.',
+        'Busca afiliados del gym por nombre, email o documento, con filtros de estado, contrato vigente y último ingreso. Devuelve hasta 8 filas recortadas. Usá get_member_account con el id.',
       inputSchema: {
         q: z
           .string()
           .optional()
           .describe('Texto libre (nombre, email o documento). Vacío lista los primeros.'),
+        status: z
+          .enum(['ACTIVE', 'SUSPENDED', 'INACTIVE'])
+          .optional()
+          .describe('Estado del afiliado.'),
+        contract: z
+          .enum(['CURRENT', 'NONE'])
+          .optional()
+          .describe(
+            'CURRENT = con contrato vigente hoy; NONE = sin contrato vigente hoy.',
+          ),
+        lastAccessBefore: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .describe(
+            'YYYY-MM-DD (Buenos Aires): solo afiliados sin ningún ingreso desde ese día. Sirve para "quién dejó de venir".',
+          ),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ q }) =>
+    async ({ q, status, contract, lastAccessBefore }) =>
       toolFromGymbro(async () => {
         const raw = await gymbroGet('/api/members', {
           q: q?.trim() || undefined,
+          status,
+          contract,
+          lastAccessBefore,
           pageSize: SEARCH_SIZE,
           page: 1,
         });
@@ -121,7 +142,7 @@ export function registerMemberTools(server: McpServer): void {
     {
       title: 'Estado de cuenta',
       description:
-        'Deuda, packs vigentes, créditos y próximas reservas de un afiliado. Pasá el id de search_members. No cobra ni edita.',
+        'Deuda, contrato vigente, historial de contratos (fechas de los vencidos), último ingreso y próximas reservas de un afiliado. Pasá el id de search_members. No cobra ni edita.',
       inputSchema: {
         memberId: z.string().uuid().describe('UUID del afiliado'),
       },
@@ -130,7 +151,7 @@ export function registerMemberTools(server: McpServer): void {
     async ({ memberId }) =>
       toolFromGymbro(async () => {
         const raw = await gymbroGet(`/api/members/${memberId}/account`, {
-          coverage: 'current',
+          coverage: 'all',
         });
         const body = asRecord(raw);
         if (!body) {

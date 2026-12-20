@@ -13,6 +13,8 @@ export type MemberDetail = {
   imageUrl: string | null;
   branchId: string | null;
   status: 'ACTIVE' | 'SUSPENDED' | 'INACTIVE';
+  /** Último ingreso permitido (null si nunca entró). */
+  lastAccessAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };

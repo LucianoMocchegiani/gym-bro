@@ -13,6 +13,12 @@ import type { ContractDetail } from '@/lib/api/contracts';
 import { getMemberAccount } from '@/lib/api/members';
 import type { MemberAccountDetail } from '@/lib/api/members';
 
+const CONTRACT_STATUS_LABELS: Record<string, string> = {
+  EXPIRED: 'Vencido',
+  CANCELLED: 'Cancelado',
+  REFUNDED: 'Devuelto',
+};
+
 function format_date(iso: string): string {
   return new Date(iso).toLocaleDateString('es-AR');
 }
@@ -101,6 +107,7 @@ export function MemberAccountPanel({
   if (loadError) return <p className="error">{loadError}</p>;
 
   const activeContracts = account?.contracts.filter((c) => c.status === 'ACTIVE') ?? [];
+  const pastContracts = account?.contracts.filter((c) => c.status !== 'ACTIVE') ?? [];
   const reservations = account?.reservations ?? [];
 
   return (
@@ -122,6 +129,14 @@ export function MemberAccountPanel({
           <Panel className="stat-card">
             <p className="muted small">Sesiones disponibles</p>
             <p className="stat-value">{account.summary.totalCreditsRemaining}</p>
+          </Panel>
+          <Panel className="stat-card">
+            <p className="muted small">Último ingreso</p>
+            <p className="stat-value">
+              {account.member.lastAccessAt
+                ? format_date(account.member.lastAccessAt)
+                : 'Nunca'}
+            </p>
           </Panel>
           <Panel className="stat-card">
             <p className="muted small">Deuda</p>
@@ -181,6 +196,34 @@ export function MemberAccountPanel({
               >
                 Cancelar
               </button>
+            </td>
+          </tr>
+        ))}
+      </DataTable>
+
+      <DataTable
+        title="Historial de contratos"
+        description={`${pastContracts.length} contrato${pastContracts.length === 1 ? '' : 's'} anterior${pastContracts.length === 1 ? '' : 'es'}`}
+        loading={loading}
+        error={loadError}
+        isEmpty={pastContracts.length === 0}
+        emptyText="Sin contratos anteriores."
+        paginate={false}
+        header={
+          <>
+            <th>Pack</th>
+            <th>Estado</th>
+            <th>Fechas</th>
+          </>
+        }
+      >
+        {pastContracts.map((c) => (
+          <tr key={c.id}>
+            <td><strong>{c.packName}</strong></td>
+            <td><StatusPill tone="muted">{CONTRACT_STATUS_LABELS[c.status] ?? c.status}</StatusPill></td>
+            <td className="muted small">
+              {format_date(c.startsAt)}
+              {c.endsAt ? ` → ${format_date(c.endsAt)}` : ' → sin fin'}
             </td>
           </tr>
         ))}

@@ -38,6 +38,7 @@ import {
 } from '@/lib/api/members';
 import type {
   CustomerProductPurchase,
+  MemberContractFilter,
   MemberDetail,
   MemberStatus,
 } from '@/lib/api/members';
@@ -54,6 +55,12 @@ const STATUS_OPTIONS: { value: MemberStatus | ''; label: string }[] = [
   { value: 'ACTIVE', label: 'Activo' },
   { value: 'SUSPENDED', label: 'Suspendido' },
   { value: 'INACTIVE', label: 'Inactivo' },
+];
+
+const CONTRACT_OPTIONS: { value: MemberContractFilter | ''; label: string }[] = [
+  { value: '', label: 'Todos' },
+  { value: 'CURRENT', label: 'Con contrato vigente' },
+  { value: 'NONE', label: 'Sin contrato vigente' },
 ];
 
 export default function AfiliadosPage() {
@@ -100,6 +107,7 @@ function AfiliadosInner() {
   const [query, setQuery] = useState('');
   const [appliedQuery, setAppliedQuery] = useState('');
   const [status, setStatus] = useState<MemberStatus | ''>('');
+  const [contract, setContract] = useState<MemberContractFilter | ''>('');
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -116,6 +124,7 @@ function AfiliadosInner() {
       const data = await listMembers({
         q: appliedQuery || undefined,
         status: (status as MemberStatus) || undefined,
+        contract: (contract as MemberContractFilter) || undefined,
         page,
         pageSize: PAGE_SIZE,
       });
@@ -132,7 +141,7 @@ function AfiliadosInner() {
     } finally {
       setLoading(false);
     }
-  }, [appliedQuery, status, page]);
+  }, [appliedQuery, status, contract, page]);
 
   useEffect(() => {
     let cancelled = false;
@@ -246,6 +255,22 @@ function AfiliadosInner() {
             </option>
           ))}
         </ListFilterField>
+        {hasClub ? (
+          <ListFilterField
+            label="Contrato"
+            value={contract}
+            onChange={(v) => {
+              setContract(v as MemberContractFilter | '');
+              setPage(1);
+            }}
+          >
+            {CONTRACT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </ListFilterField>
+        ) : null}
       </ListToolbar>
 
       {flashOk ? <p className="ok-msg">{flashOk}</p> : null}
@@ -266,6 +291,7 @@ function AfiliadosInner() {
             <th>Email</th>
             {hasClub ? <th>Documento</th> : null}
             <th>Estado</th>
+            {hasClub ? <th>Último ingreso</th> : null}
             <th />
           </>
         }
@@ -280,6 +306,13 @@ function AfiliadosInner() {
                 {formatMemberStatus(m.status)}
               </StatusPill>
             </td>
+            {hasClub ? (
+              <td className="muted small">
+                {m.lastAccessAt
+                  ? new Date(m.lastAccessAt).toLocaleDateString('es-AR')
+                  : 'Nunca'}
+              </td>
+            ) : null}
             <td>
               <RowActions>
                 <RowIconButton label="Ficha" onClick={() => openFicha(m.id)}>
