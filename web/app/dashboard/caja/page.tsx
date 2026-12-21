@@ -767,7 +767,6 @@ function CajaInner() {
               setBillingTenantLabel(t.name);
             }}
             placeholder="Buscar gimnasio por nombre o slug…"
-            autoFocus
           />
         ) : (
           <MemberPicker
@@ -779,7 +778,6 @@ function CajaInner() {
               setMemberLabel('');
             }}
             placeholder="Buscar por nombre o email…"
-            autoFocus
           />
         )}
       </ListToolbar>
