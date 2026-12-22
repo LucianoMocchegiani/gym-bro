@@ -322,7 +322,8 @@ button.linkish:hover {
 .table-scroll,
 .page-tabs,
 .report-chart-scroll,
-.cal-week-scroll {
+.cal-week-scroll,
+.member-picker-list {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--muted) 70%, transparent) transparent;
 }
@@ -334,7 +335,8 @@ button.linkish:hover {
 .table-scroll::-webkit-scrollbar,
 .page-tabs::-webkit-scrollbar,
 .report-chart-scroll::-webkit-scrollbar,
-.cal-week-scroll::-webkit-scrollbar {
+.cal-week-scroll::-webkit-scrollbar,
+.member-picker-list::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
@@ -346,7 +348,8 @@ button.linkish:hover {
 .table-scroll::-webkit-scrollbar-track,
 .page-tabs::-webkit-scrollbar-track,
 .report-chart-scroll::-webkit-scrollbar-track,
-.cal-week-scroll::-webkit-scrollbar-track {
+.cal-week-scroll::-webkit-scrollbar-track,
+.member-picker-list::-webkit-scrollbar-track {
   background: transparent;
 }
 
@@ -357,7 +360,8 @@ button.linkish:hover {
 .table-scroll::-webkit-scrollbar-thumb,
 .page-tabs::-webkit-scrollbar-thumb,
 .report-chart-scroll::-webkit-scrollbar-thumb,
-.cal-week-scroll::-webkit-scrollbar-thumb {
+.cal-week-scroll::-webkit-scrollbar-thumb,
+.member-picker-list::-webkit-scrollbar-thumb {
   background-color: color-mix(in srgb, var(--muted) 55%, transparent);
   border-radius: 999px;
   border: 2px solid transparent;
@@ -371,7 +375,8 @@ button.linkish:hover {
 .table-scroll::-webkit-scrollbar-thumb:hover,
 .page-tabs::-webkit-scrollbar-thumb:hover,
 .report-chart-scroll::-webkit-scrollbar-thumb:hover,
-.cal-week-scroll::-webkit-scrollbar-thumb:hover {
+.cal-week-scroll::-webkit-scrollbar-thumb:hover,
+.member-picker-list::-webkit-scrollbar-thumb:hover {
   background-color: color-mix(in srgb, var(--accent) 75%, transparent);
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -384,7 +389,8 @@ button.linkish:hover {
 .table-scroll::-webkit-scrollbar-corner,
 .page-tabs::-webkit-scrollbar-corner,
 .report-chart-scroll::-webkit-scrollbar-corner,
-.cal-week-scroll::-webkit-scrollbar-corner {
+.cal-week-scroll::-webkit-scrollbar-corner,
+.member-picker-list::-webkit-scrollbar-corner {
   background: transparent;
 }
 
