@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import {
   AccessAttemptResult,
   AccessProvider,
-  MemberStatus,
   PrismaClient,
 } from '@prisma/client';
 import type { Prisma } from '@prisma/client';
@@ -11,49 +10,48 @@ const prisma = new PrismaClient();
 const tenantSlug = 'pulso-fitness';
 const seedKey = 'pulso-demo-abandono-dic26-';
 const note = 'DEMO: evento sintético; no corresponde a una marcación real.';
-const hours = [10, 14, 18, 20];
-// Ingresos previos a cada último ingreso, en días (0 = el último).
-const offsets = [0, 4, 9, 15];
-// Último ingreso de cada socio sin historial; todos anteriores al 20/11/2026
-// para que entren en "no viene desde el mes pasado" (hoy 20/12/2026).
-const lastVisits = [
-  { month: 10, day: 18 },
-  { month: 10, day: 11 },
-  { month: 10, day: 4 },
-  { month: 9, day: 28 },
-  { month: 9, day: 21 },
-  { month: 10, day: 15 },
-  { month: 10, day: 8 },
-  { month: 9, day: 14 },
-  { month: 10, day: 1 },
-  { month: 9, day: 7 },
-  { month: 10, day: 13 },
-  { month: 9, day: 30 },
-  { month: 10, day: 17 },
-  { month: 10, day: 6 },
-  { month: 9, day: 16 },
-  { month: 10, day: 12 },
-  { month: 10, day: 2 },
-  { month: 9, day: 24 },
-  { month: 10, day: 9 },
-  { month: 9, day: 18 },
-];
+const hours = [13, 15, 18, 20];
+// Días desde el inicio del contrato en que fue el último ingreso: primer o
+// segundo perfil, para que no todos dejen de venir el mismo día.
+const lastDayOptions = [5, 12];
+// Ningún ingreso puede caer en el último mes (hoy 20/12/2026), así que el
+// último ingreso se topea en el 18/11/2026.
+const maxLastDayOfMonth = 18;
 
-function buildAttempts(tenantId: string, memberIds: string[]) {
+type SeedMember = {
+  id: string;
+  contracts: Array<{ startsAt: Date }>;
+};
+
+function buildAttempts(tenantId: string, members: SeedMember[]) {
   assert.ok(
-    memberIds.length,
-    'Se necesita al menos un socio activo sin ingresos.',
+    members.length,
+    'Se necesita al menos un socio sin ingresos y con contrato.',
   );
 
-  return memberIds.flatMap((memberId, index) => {
-    const last = lastVisits[index % lastVisits.length];
+  return members.flatMap((member, index) => {
+    const contract = member.contracts[0];
+    assert.ok(contract, 'El socio debe tener contrato.');
+    const startDay = contract.startsAt.getUTCDate();
+    const lastOffset = Math.min(
+      lastDayOptions[index % lastDayOptions.length],
+      maxLastDayOfMonth - startDay,
+    );
+    assert.ok(lastOffset >= 1, 'El contrato empieza demasiado tarde.');
+    const offsets = [
+      ...new Set(
+        [1, 2, 5, 8, 12]
+          .map((d) => Math.min(d, lastOffset))
+          .filter((d) => d >= 1),
+      ),
+    ].sort((a, b) => a - b);
     return offsets.map((offset, i) => {
       const createdAt = new Date(
-        Date.UTC(2026, last.month, last.day - offset, hours[i]),
+        Date.UTC(2026, 10, startDay + offset, hours[i % hours.length]),
       );
       return {
         tenantId,
-        memberId,
+        memberId: member.id,
         credentialRef: `${seedKey}${index + 1}:${createdAt.toISOString()}`,
         result: AccessAttemptResult.ALLOWED,
         reasonCode: 'ok_acceso_libre',
@@ -69,30 +67,56 @@ function buildAttempts(tenantId: string, memberIds: string[]) {
 
 async function main() {
   if (process.argv.includes('--self-test')) {
-    const attempts = buildAttempts('tenant-demo', ['a', 'b', 'c']);
-    assert.equal(attempts.length, 3 * offsets.length);
+    const attempts = buildAttempts('tenant-demo', [
+      {
+        id: 'a',
+        contracts: [{ startsAt: new Date(Date.UTC(2026, 10, 2, 15)) }],
+      },
+      {
+        id: 'b',
+        contracts: [{ startsAt: new Date(Date.UTC(2026, 10, 9, 15)) }],
+      },
+    ]);
+    assert.ok(attempts.every((a) => a.result === AccessAttemptResult.ALLOWED));
+    assert.ok(attempts.every((a) => a.note === note && a.channel === 'zkteco'));
     assert.equal(
       new Set(attempts.map((a) => a.credentialRef)).size,
       attempts.length,
     );
     assert.ok(
-      attempts.every(
-        (a) =>
-          a.result === AccessAttemptResult.ALLOWED &&
-          a.note === note &&
-          a.channel === 'zkteco' &&
-          a.memberId !== null,
-      ),
-    );
-    const latest = Math.max(...attempts.map((a) => a.createdAt.getTime()));
-    assert.equal(new Date(latest).toISOString().slice(0, 10), '2026-11-18');
-    assert.ok(
       attempts.every((a) => a.createdAt < new Date(Date.UTC(2026, 10, 20))),
       'Ningún ingreso debe caer en el último mes.',
     );
-    assert.equal(new Set(attempts.map((a) => a.createdAt.getTime())).size, 12);
+    for (const member of ['a', 'b']) {
+      const own = attempts.filter((a) => a.memberId === member);
+      const contract = { a: 2, b: 9 }[member]!;
+      assert.ok(
+        own.every(
+          (x) =>
+            x.createdAt.getUTCMonth() === 10 &&
+            x.createdAt.getUTCDate() >= contract &&
+            x.createdAt.getUTCDate() <= 18,
+        ),
+        'Los ingresos deben caer dentro del contrato y antes del 20/11.',
+      );
+    }
+    const lastA = Math.max(
+      ...attempts
+        .filter((a) => a.memberId === 'a')
+        .map((a) => a.createdAt.getTime()),
+    );
+    const lastB = Math.max(
+      ...attempts
+        .filter((a) => a.memberId === 'b')
+        .map((a) => a.createdAt.getTime()),
+    );
+    assert.notEqual(
+      new Date(lastA).toISOString().slice(0, 10),
+      new Date(lastB).toISOString().slice(0, 10),
+      'Los socios no deben dejar de venir el mismo día.',
+    );
     console.log(
-      `OK: ${offsets.length} ingresos por socio, todos anteriores al 20/11/2026.`,
+      `OK: ${attempts.length} ingresos dentro del contrato y anteriores al 20/11/2026.`,
     );
     return;
   }
@@ -133,33 +157,39 @@ async function main() {
     );
   }
 
-  const [members, existing] = await Promise.all([
+  const [candidates, existing] = await Promise.all([
     prisma.member.findMany({
       where: {
         tenantId: tenant.id,
-        status: MemberStatus.ACTIVE,
         accessAttempts: { none: { result: AccessAttemptResult.ALLOWED } },
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: { id: true },
+      select: {
+        id: true,
+        name: true,
+        contracts: {
+          orderBy: { startsAt: 'desc' },
+          take: 1,
+          select: { startsAt: true, endsAt: true },
+        },
+      },
     }),
     prisma.accessAttempt.count({
       where: { tenantId: tenant.id, credentialRef: { startsWith: seedKey } },
     }),
   ]);
+  const members = candidates.filter((member) => member.contracts.length);
+  const withoutContract = candidates.length - members.length;
   if (existing)
     throw new Error(
       'Ya existe historial creado por este seed; no se escribió nada.',
     );
   if (!members.length)
     throw new Error(
-      'Todos los socios activos ya tienen ingresos; no se escribió nada.',
+      'Todos los socios con contrato ya tienen ingresos; no se escribió nada.',
     );
 
-  const attempts = buildAttempts(
-    tenant.id,
-    members.map((member) => member.id),
-  );
+  const attempts = buildAttempts(tenant.id, members);
   if (planOnly) {
     console.log(
       JSON.stringify(
@@ -167,9 +197,14 @@ async function main() {
           tenant: tenantSlug,
           provider: tenant.settings.accessProvider,
           members: members.length,
+          withoutContract,
           attempts: attempts.length,
-          from: '2026-09-07',
-          to: '2026-11-18',
+          from: new Date(
+            Math.min(...attempts.map((a) => a.createdAt.getTime())),
+          ).toISOString(),
+          to: new Date(
+            Math.max(...attempts.map((a) => a.createdAt.getTime())),
+          ).toISOString(),
           synthetic: true,
         },
         null,
