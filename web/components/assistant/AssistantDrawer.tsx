@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Composer } from '@/components/assistant/Composer';
 import { ConversationList } from '@/components/assistant/ConversationList';
 import {
+  IconAgentRuntime,
   IconClose,
   IconCollapse,
   IconExpand,
@@ -31,6 +32,8 @@ import {
   type ChatMessage,
 } from '@/lib/api/chat';
 import { ensurePublicChatSession, resetPublicChatSession } from '@/lib/api/public-chat';
+import { agentRuntimeConfigured } from '@/lib/api/agent-runtime-chat';
+import { agentRuntimeSessionUrl } from '@/lib/api/agent-runtime-link';
 import { ASSISTANT_ASK_EVENT, type AssistantAskDetail } from '@/lib/assistant-ask';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import {
@@ -661,6 +664,14 @@ export function AssistantLauncher({
   }
 
   const helloName = session?.name?.trim().split(/\s+/)[0];
+  const runtimeUrl =
+    variant === 'staff' && agentRuntimeConfigured()
+      ? agentRuntimeSessionUrl({
+          baseUrl: process.env.NEXT_PUBLIC_AGENT_RUNTIME_URL,
+          accessToken: session?.accessToken,
+          refreshToken: session?.refreshToken,
+        })
+      : null;
   const isEmpty = !listLoading && !threadLoading && bubbles.length === 0;
   const disclaimer =
     variant === 'staff'
@@ -704,6 +715,17 @@ export function AssistantLauncher({
               Asistente
             </h2>
             <div className={styles.headerActions}>
+              {variant === 'staff' && runtimeUrl ? (
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  aria-label="Abrir Agent Runtime"
+                  title="Abrir Agent Runtime"
+                  onClick={() => window.open(runtimeUrl, '_blank', 'noopener,noreferrer')}
+                >
+                  <IconAgentRuntime />
+                </button>
+              ) : null}
               <button
                 type="button"
                 className={styles.iconBtn}
