@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Composer } from '@/components/assistant/Composer';
 import { ConversationList } from '@/components/assistant/ConversationList';
 import {
+  IconAgentRuntime,
   IconClose,
   IconCollapse,
   IconExpand,
@@ -31,6 +32,8 @@ import {
   type ChatMessage,
 } from '@/lib/api/chat';
 import { ensurePublicChatSession, resetPublicChatSession } from '@/lib/api/public-chat';
+import { agentRuntimeConfigured } from '@/lib/api/agent-runtime-chat';
+import { agentRuntimeSessionUrl } from '@/lib/api/agent-runtime-link';
 import { ASSISTANT_ASK_EVENT, type AssistantAskDetail } from '@/lib/assistant-ask';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import {
@@ -336,7 +339,7 @@ export function AssistantLauncher({
   }, []);
 
   const selectConversation = useCallback(
-    async (id: string, title?: string | null) => {
+    async (id: string) => {
       activeIdRef.current = id;
       setActiveId(id);
       if (tenantId && userId) {
@@ -363,8 +366,7 @@ export function AssistantLauncher({
           items[0]?.id ??
           null;
         if (pick) {
-          const picked = items.find((item) => item.id === pick);
-          await selectConversation(pick, picked?.title);
+          await selectConversation(pick);
         } else {
           activeIdRef.current = null;
           setActiveId(null);
@@ -383,8 +385,7 @@ export function AssistantLauncher({
           setConversations(items);
           const pick = items[0]?.id ?? null;
           if (pick) {
-            const picked = items.find((item) => item.id === pick);
-            await selectConversation(pick, picked?.title);
+            await selectConversation(pick);
           } else {
             activeIdRef.current = null;
             setActiveId(null);
@@ -486,7 +487,7 @@ export function AssistantLauncher({
         created,
         ...prev.filter((item) => item.id !== created.id),
       ]);
-      await selectConversation(created.id, created.title);
+      await selectConversation(created.id);
       setBubbles([]);
     } catch (err) {
       setError(statusMessage(err));
@@ -506,10 +507,7 @@ export function AssistantLauncher({
       if (activeId === archiveId) {
         const fallback = next[0]?.id ?? null;
         if (fallback) {
-          await selectConversation(
-            fallback,
-            next.find((item) => item.id === fallback)?.title,
-          );
+          await selectConversation(fallback);
         } else {
           activeIdRef.current = null;
           setActiveId(null);
@@ -595,7 +593,7 @@ export function AssistantLauncher({
       ]);
       setStreaming(true);
 
-      const outcome = await streamChatTurn(
+      await streamChatTurn(
         id,
         text,
         {
@@ -661,6 +659,14 @@ export function AssistantLauncher({
   }
 
   const helloName = session?.name?.trim().split(/\s+/)[0];
+  const runtimeUrl =
+    variant === 'staff' && agentRuntimeConfigured()
+      ? agentRuntimeSessionUrl({
+          baseUrl: process.env.NEXT_PUBLIC_AGENT_RUNTIME_URL,
+          accessToken: session?.accessToken,
+          refreshToken: session?.refreshToken,
+        })
+      : null;
   const isEmpty = !listLoading && !threadLoading && bubbles.length === 0;
   const disclaimer =
     variant === 'staff'
@@ -704,6 +710,17 @@ export function AssistantLauncher({
               Asistente
             </h2>
             <div className={styles.headerActions}>
+              {variant === 'staff' && runtimeUrl ? (
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  aria-label="Abrir Agent Runtime"
+                  title="Abrir Agent Runtime"
+                  onClick={() => window.open(runtimeUrl, '_blank', 'noopener,noreferrer')}
+                >
+                  <IconAgentRuntime />
+                </button>
+              ) : null}
               <button
                 type="button"
                 className={styles.iconBtn}
@@ -734,9 +751,8 @@ export function AssistantLauncher({
               disabled={listBusy || streaming}
               onBack={() => setHistoryOpen(false)}
               onSelect={(id) => {
-                const item = conversations.find((row) => row.id === id);
                 setHistoryOpen(false);
-                void selectConversation(id, item?.title);
+                void selectConversation(id);
               }}
               onArchive={setArchiveId}
             />

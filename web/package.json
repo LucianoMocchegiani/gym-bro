@@ -13,6 +13,7 @@
     "test:site-theme": "node --experimental-strip-types --test lib/site-theme.test.mjs lib/site-contrast.test.mjs",
     "test:free-plan-notice": "node --experimental-strip-types --test lib/free-plan-notice.test.mjs",
     "test:agent-runtime-approvals": "node --experimental-strip-types --test lib/api/agent-runtime-approvals.test.mjs",
+    "test:agent-runtime-link": "node --experimental-strip-types --test lib/api/agent-runtime-link.test.mjs",
     "test:chat-stream": "node --experimental-strip-types --test lib/api/chat.test.mjs",
     "test:public-chat-token": "node --experimental-strip-types --test lib/api/public-chat-token.test.mjs",
     "test:kuatia-wallet-link": "node --experimental-strip-types --test lib/kuatia-wallet.test.mjs",

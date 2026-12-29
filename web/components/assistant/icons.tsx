@@ -115,6 +115,16 @@ export function IconStop() {
   );
 }
 
+/** Favicon de Agent Runtime: abre su UI con la sesión del staff. */
+export function IconAgentRuntime({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <rect width="24" height="24" rx="5" fill="#0b0d14" />
+      <path d="m12 4 1.9 5.9L20 12l-6.1 2.1L12 20l-1.9-5.9L4 12l6.1-2.1z" fill="#6c6cf5" />
+    </svg>
+  );
+}
+
 export function IconMore() {
   return (
     <Icon>
