@@ -339,7 +339,7 @@ export function AssistantLauncher({
   }, []);
 
   const selectConversation = useCallback(
-    async (id: string, title?: string | null) => {
+    async (id: string) => {
       activeIdRef.current = id;
       setActiveId(id);
       if (tenantId && userId) {
@@ -366,8 +366,7 @@ export function AssistantLauncher({
           items[0]?.id ??
           null;
         if (pick) {
-          const picked = items.find((item) => item.id === pick);
-          await selectConversation(pick, picked?.title);
+          await selectConversation(pick);
         } else {
           activeIdRef.current = null;
           setActiveId(null);
@@ -386,8 +385,7 @@ export function AssistantLauncher({
           setConversations(items);
           const pick = items[0]?.id ?? null;
           if (pick) {
-            const picked = items.find((item) => item.id === pick);
-            await selectConversation(pick, picked?.title);
+            await selectConversation(pick);
           } else {
             activeIdRef.current = null;
             setActiveId(null);
@@ -489,7 +487,7 @@ export function AssistantLauncher({
         created,
         ...prev.filter((item) => item.id !== created.id),
       ]);
-      await selectConversation(created.id, created.title);
+      await selectConversation(created.id);
       setBubbles([]);
     } catch (err) {
       setError(statusMessage(err));
@@ -509,10 +507,7 @@ export function AssistantLauncher({
       if (activeId === archiveId) {
         const fallback = next[0]?.id ?? null;
         if (fallback) {
-          await selectConversation(
-            fallback,
-            next.find((item) => item.id === fallback)?.title,
-          );
+          await selectConversation(fallback);
         } else {
           activeIdRef.current = null;
           setActiveId(null);
@@ -598,7 +593,7 @@ export function AssistantLauncher({
       ]);
       setStreaming(true);
 
-      const outcome = await streamChatTurn(
+      await streamChatTurn(
         id,
         text,
         {
@@ -756,9 +751,8 @@ export function AssistantLauncher({
               disabled={listBusy || streaming}
               onBack={() => setHistoryOpen(false)}
               onSelect={(id) => {
-                const item = conversations.find((row) => row.id === id);
                 setHistoryOpen(false);
-                void selectConversation(id, item?.title);
+                void selectConversation(id);
               }}
               onArchive={setArchiveId}
             />
